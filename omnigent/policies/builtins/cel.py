@@ -82,6 +82,8 @@ try:
     from celpy.adapter import json_to_cel
     from celpy.celparser import CELParseError
     from celpy.evaluation import CELEvalError
+
+    from omnigent.policies.builtins._cel_short_circuit import ShortCircuitRunner
 except ImportError:
     celpy = None  # type: ignore[assignment]
 
@@ -224,12 +226,14 @@ def _compile(expression: str) -> Runner:
     The interpreted runner is reentrant: each ``evaluate`` call builds its
     own evaluator and activation and only reads the shared AST. Parse
     errors are not cached, so invalid expressions raise on every call.
+    ``&&`` and ``||`` short-circuit (see :class:`ShortCircuitRunner`), so a
+    deciding left operand never runs the macro body of the right one.
 
     :param expression: CEL source text.
     :returns: A runner ready to evaluate.
     :raises CELParseError: If the expression has syntax errors.
     """
-    env = Environment()
+    env = Environment(runner_class=ShortCircuitRunner)
     return env.program(env.compile(expression))
 
 
