@@ -821,6 +821,17 @@ class Executor:
         """
         return False
 
+    def drains_subagent_completions_after_interrupt(self) -> bool:
+        """Whether an interrupted ``run_turn`` still ends by reporting its sub-agents.
+
+        An executor that confirms an interrupt by ending its in-flight turn can
+        keep emitting ``subagent.completed`` events while winding down, which the
+        runner needs to mark those child sessions finished. Executors whose turns
+        hold through a cancel (a checked capacity wait) return ``False`` and keep
+        their own loop running instead.
+        """
+        return False
+
     async def enqueue_session_message(self, session_key: str, content: EnqueuedContent) -> bool:  # noqa: ARG002 — default no-op; subclasses override to support live queueing
         """Send a new user message to a live session without interrupting it, if supported.
 

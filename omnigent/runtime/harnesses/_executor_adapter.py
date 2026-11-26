@@ -448,9 +448,10 @@ class ExecutorAdapter(HarnessApp):
                             )
                         else:
                             clean_exit = True
-                            await self._forward_cancelled_subagent_completions(
-                                turn_events, ctx, pending=event
-                            )
+                            if executor.drains_subagent_completions_after_interrupt():
+                                await self._forward_cancelled_subagent_completions(
+                                    turn_events, ctx, pending=event
+                                )
                         return
                     # --- Tracing: emit spans per event ---
                     if tctx is not None:

@@ -1754,6 +1754,10 @@ class DroidExecutor(Executor):
             logger.debug("droid interrupt_session failed: %s", exc)
             return False
 
+    def drains_subagent_completions_after_interrupt(self) -> bool:
+        """A cancelled prompt still drains its open Task children with an outcome."""
+        return True
+
     async def close(self) -> None:
         """Terminate the droid subprocess and clean up."""
         if self._reader_task:
