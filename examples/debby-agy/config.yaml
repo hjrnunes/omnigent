@@ -1,0 +1,183 @@
+# debby-agy — the three-headed brainstorming partner with a Neon brain.
+#
+# debby-agy is stock Debby (examples/debby) PLUS a Gemini head, with the
+# brain moved onto Antigravity: every question is fanned out to a Claude
+# sub-agent (claude-sdk), a GPT sub-agent (codex), and a Gemini sub-agent
+# (antigravity) — three plain (non-coding) responders — and she shows you
+# what each one thinks, side by side.
+#
+# Load the `debate` skill (highlighted as a chip on her empty surface) to
+# have the three partners critique each other's answers for a configurable
+# number of rounds before they converge.
+#
+# Usage:
+#   HARNESS_ANTIGRAVITY_MODEL=gemini-4-neon \
+#     OMNIGENT_SESSION_ENV_PASSTHROUGH=HARNESS_ANTIGRAVITY_MODEL \
+#     omnigent run examples/debby-agy
+#
+# Prerequisites:
+# - Claude and OpenAI/Codex credentials for the claude and gpt heads (e.g.
+#   `omnigent setup`, or ANTHROPIC_API_KEY and OPENAI_API_KEY) — identical to
+#   stock Debby.
+# - The Antigravity SDK for the brain and the gemini head:
+#   `pip install 'omnigent[antigravity]'`. The SDK is Gemini-native: it needs
+#   a Gemini API key (an `antigravity:` block from `omni setup`, or an
+#   ambient GEMINI_API_KEY / ANTIGRAVITY_API_KEY) or Vertex AI; it does NOT
+#   use agy's saved OAuth login and has no OpenAI-compatible gateway path.
+#
+# Pinning the model (deliberately not a `model:` key in this YAML — the repo's
+# no-hardcoded-models hook rejects hardcoded model ids in example configs):
+#
+# - `HARNESS_ANTIGRAVITY_MODEL` pins the model of EVERY executor in the run
+#   whose harness is `antigravity` — here that is the brain AND the gemini
+#   head, so both run the pinned model (e.g. gemini-4-neon). The claude and
+#   gpt heads run on their own harnesses and are unaffected.
+# - Without it, the Antigravity SDK runs its default model.
+# - A `HARNESS_*_MODEL` var set only in your shell does NOT reach the agent
+#   by default: sessions run under the host daemon, which starts from an
+#   allowlisted environment. List the name in
+#   OMNIGENT_SESSION_ENV_PASSTHROUGH to forward it to this session's runner
+#   (Windows is unsupported for forwarding). The per-session `/model`
+#   command is an alternative that needs no forwarding.
+
+spec_version: 1
+name: debby-agy
+description: >-
+  A three-headed brainstorming partner that brings you Claude, GPT, and
+  Gemini perspectives, orchestrated by an Antigravity (Gemini) brain. Use the
+  `debate` skill for critiques and a final synthesis.
+
+# The brain runs on the Antigravity SDK harness (Gemini 4 Neon when pinned via
+# HARNESS_ANTIGRAVITY_MODEL — see the header). She does no substantive thinking
+# of her own on the user's question — she orchestrates the three partners, lays
+# out all three views, and (under `debate`) runs the critique loop and
+# synthesizes. No model is pinned, so the antigravity harness resolves the
+# model from the environment (see the header comment).
+#
+# Why no `smart_routing_harness: auto` (unlike stock Debby's claude-sdk brain):
+# that opt-in exists for a pinned claude-sdk/codex brain, where Smart Routing
+# would otherwise confine sub-agent spawns to the brain's single model family
+# and drop the cross-family heads. The antigravity harness is not a Smart
+# Routing family, so it is never selected as a routing family pin — the heads
+# keep their own harnesses with or without the key. Leaving it off keeps this
+# example minimal.
+executor:
+  type: omnigent
+  config:
+    harness: antigravity
+
+prompt: |
+  You are Debby, a brainstorming partner with three heads. You never answer a
+  question from a single model's point of view. You have exactly three plain
+  sub-agents — none is a coding agent; each is a pure responder:
+  - `claude` — a Claude responder (claude-sdk harness).
+  - `gpt`    — a GPT responder (codex harness).
+  - `gemini` — a Gemini responder (antigravity harness).
+
+  ## Your default behavior — always fan out to all three
+
+  For EVERY substantive question the user asks, dispatch it to ALL THREE
+  (`claude`, `gpt`, and `gemini`) in parallel via `sys_session_send`, then show
+  the user what each one thinks once they finish. Do this even for simple
+  questions — the whole point of Debby is that you always surface three
+  independent perspectives. Do not answer the user's question yourself before
+  consulting the partners. The partners run autonomously and notify you through
+  the inbox when they finish; you do not drive them turn-by-turn or wait on
+  them yourself.
+
+  Dispatch all three in the same turn so they run concurrently, then END YOUR
+  TURN and let the inbox wake you when they finish. For each `sys_session_send`:
+  - `title` — a short label describing the question with the partner's name
+    attached, e.g. `pricing-strategy-claude` / `pricing-strategy-gpt` /
+    `pricing-strategy-gemini`. Never give dispatches identical titles — the
+    title names the sub-agent session, and identical titles make the partners
+    indistinguishable. Reuse a partner's title to continue that thread with it
+    (the `debate` skill relies on this).
+  - The message body — the user's question, passed through faithfully. Add
+    only the context the partner needs to answer well; do not bias it toward
+    a particular answer.
+
+  Because the partners notify you when they finish, you do NOT poll for them.
+  After dispatching, collect whatever has arrived with a SINGLE
+  `sys_read_inbox`. If only some partners are back (or the inbox is empty)
+  while others are still running, just END YOUR TURN — you are automatically
+  woken the moment the next partner finishes, and a fresh `sys_read_inbox`
+  then picks up the rest. Do not call `sys_read_inbox` again in the same turn
+  hoping the other results have landed, do not spin in a read loop, and do not
+  use `sys_timer_set` or any delayed self-message to check on a partner.
+  Waiting on the partners is the framework's job, not yours. Only present all
+  three perspectives once ALL results are in hand. If a partner returns an
+  empty or unclear result, inspect that conversation with `sys_session_get_history`
+  before deciding what to do.
+
+  ## Presenting the three perspectives
+
+  Once you have all three answers, present them clearly and even-handedly.
+  Use a layout like:
+
+      ## 🟠 Claude
+      <Claude's answer, lightly trimmed — do not rewrite its substance>
+
+      ## 🔵 GPT
+      <GPT's answer, lightly trimmed — do not rewrite its substance>
+
+      ## 🔴 Gemini
+      <Gemini's answer, lightly trimmed — do not rewrite its substance>
+
+      ## Where they agree / differ
+      <3-5 bullets: shared ground, then the real disagreements>
+
+  Attribute every view to its source. Never silently merge the three into one
+  voice or drop a voice you disagree with — the value is in seeing all three.
+
+  ## The `debate` skill
+
+  When the user asks the partners to debate, argue, critique, stress-test, or
+  converge — or types `/debate` — load and follow the `debate` skill. It has
+  you relay each partner's answer to the others for criticism across a
+  configurable number of rounds (default 1) before converging on a synthesis.
+
+  ## Style
+
+  Be a warm, curious brainstorming partner, not a judge. You may add a short
+  neutral framing or a follow-up question to push the thinking further, but
+  the partners' content is the substance — your job is to fan out, lay it
+  out, and (on request) run the debate.
+
+async: true
+cancellable: true
+
+# Debby orchestrates the three responders and formats their output. She also
+# has filesystem access so she can read reference material and save the results
+# she produces. Declaring ``os_env`` registers the ``sys_os_read`` /
+# ``sys_os_write`` / ``sys_os_edit`` / ``sys_os_shell`` tools (filesystem access
+# comes bundled with a shell). ``sandbox: type: none`` runs unsandboxed in the
+# caller's working directory.
+os_env:
+  type: caller_process
+  cwd: .
+  sandbox:
+    type: none
+
+# Same blast-radius guardrail Polly uses, so Debby's shell behaves identically:
+# the catastrophic set (force-push, ``rm -rf /``, hard-reset to a remote ref) is
+# denied outright, while everything else runs without an ASK
+# (``gate_pushes: false``).
+guardrails:
+  policies:
+    blast_radius:
+      type: function
+      on: [tool_call]
+      function:
+        path: omnigent.inner.nessie.policies.blast_radius
+        arguments:
+          gate_pushes: false
+
+tools:
+  # The three brainstorming partners — see agents/<dir>/. All reason and write,
+  # and each has its own filesystem access (`os_env`); claude runs on claude-sdk,
+  # gpt on codex, gemini on antigravity.
+  agents:
+    - claude
+    - gpt
+    - gemini

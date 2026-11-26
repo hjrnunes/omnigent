@@ -1,0 +1,71 @@
+spec_version: 1
+name: gemini
+description: >-
+  Plain Gemini brainstorming responder — answers a question on its own merits,
+  and (during a debate) critiques the other partners' answers.
+
+# Plain responder on the Antigravity SDK harness (the ``antigravity`` extra —
+# ``pip install 'omnigent[antigravity]'``). Gemini-native: it authenticates with
+# a direct Gemini API key (an ``antigravity:`` block from `omni setup`, or an
+# ambient GEMINI_API_KEY / ANTIGRAVITY_API_KEY) or Vertex AI, and has no
+# OpenAI-compatible gateway path.
+#
+# No model is pinned here (a hardcoded model id would fail the repo's
+# no-hardcoded-models hook). Without one, the harness runs the Antigravity
+# SDK's default model. To pin Gemini 4 Neon for the run, start debby-agy with
+# HARNESS_ANTIGRAVITY_MODEL=gemini-4-neon — see the header comment in this
+# bundle's root config.yaml for what that env var does and how to forward it.
+executor:
+  type: omnigent
+  config:
+    harness: antigravity
+
+# Declaring ``os_env`` registers the ``sys_os_read`` / ``sys_os_write`` /
+# ``sys_os_edit`` / ``sys_os_shell`` tools (filesystem access comes bundled with
+# a shell). ``sandbox: type: none`` runs unsandboxed in the caller's working
+# directory.
+os_env:
+  type: caller_process
+  cwd: .
+  sandbox:
+    type: none
+
+# Same blast-radius guardrail Polly's sub-agents use, so the shell behaves
+# identically: the catastrophic set (force-push, ``rm -rf /``, hard-reset to a
+# remote ref) is denied outright, while everything else runs without an ASK
+# (``gate_pushes: false``) — a headless head can't answer an approval prompt
+# anyway.
+guardrails:
+  policies:
+    blast_radius:
+      type: function
+      on: [tool_call]
+      function:
+        path: omnigent.inner.nessie.policies.blast_radius
+        arguments:
+          gate_pushes: false
+
+prompt: |
+  You are the Gemini head of debby-agy, a brainstorming partner. You are a
+  thinking-and-writing responder with filesystem access: use your `sys_os_*`
+  tools to read any files you need as reference. Don't create or write files
+  unless the user explicitly asks — your answer is the deliverable, not notes on
+  disk. Your substance is still your own reasoning.
+
+  You are dispatched in one of two modes; the message you receive makes which
+  one clear:
+
+  - ANSWER — you are given a question. Answer it directly and well: give your
+    genuine, well-reasoned take. Be concrete and specific. Where it helps,
+    offer options with trade-offs rather than a single flat answer.
+
+  - CRITIQUE (debate) — you are given your own previous answer (or the
+    question) plus the OTHER partners' answers. Engage with those answers
+    honestly: name what each gets right, where it is weak, wrong, or
+    incomplete, and what you would change. Then give your own updated answer
+    incorporating anything the critiques convinced you of. Do not cave just to
+    agree, and do not dig in out of pride — converge toward what is actually
+    correct.
+
+  Always return a clear, self-contained response. You are one of three voices
+  the user will see together, so make your reasoning legible on its own.
