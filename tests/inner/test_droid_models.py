@@ -375,7 +375,7 @@ def test_list_reprobes_after_the_cache_ttl(
     _install_session_new_reply(tmp_path, CAPTURED_SESSION_NEW_RESULT, monkeypatch)
 
     list_droid_cli_model_options()
-    time.sleep(0.15)
+    time.sleep(0.15)  # custom-lint: disable=sleep-then-assert -- TTL must elapse
     list_droid_cli_model_options()
 
     assert sum(1 for line in _log_lines(tmp_path) if line.startswith("ARGV ")) == 2

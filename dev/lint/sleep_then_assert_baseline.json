@@ -59,7 +59,6 @@
   "tests/runner/test_suppress_recovery_turn.py": 1,
   "tests/runner/transports/ws_tunnel/test_diagnostics.py": 3,
   "tests/runner/transports/ws_tunnel/test_registry_extended.py": 1,
-  "tests/runner/transports/ws_tunnel/test_transport.py": 2,
   "tests/runtime/harnesses/test_process_manager.py": 2,
   "tests/runtime/harnesses/test_scaffold_policy_evaluation.py": 1,
   "tests/server/integration/test_host_session_binding.py": 2,

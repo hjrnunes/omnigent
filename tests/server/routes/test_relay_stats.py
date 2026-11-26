@@ -43,6 +43,7 @@ from omnigent.server.relay_stats import (
 from omnigent.server.routes._sessions.helpers import _relay_persist
 from omnigent.server.routes.runner_tunnel import _sender_loop
 from omnigent.server.routes.sessions import _stream_live_events
+from tests._helpers.polling import poll_until_async
 
 SESSION_ID = "conv_relay_stats"
 
@@ -787,7 +788,7 @@ async def test_registry_outbound_queue_gauge_tracks_the_sender_drain() -> None:
 
     sender = asyncio.create_task(_sender_loop(session.ws, session))
     try:
-        await asyncio.sleep(0.01)
+        await poll_until_async(lambda: relay_stats.snapshot().outbound_queue.depth == 0)
         drained = relay_stats.snapshot()
         assert drained.outbound_queue.depth == 0
         assert drained.outbound_queue.max_depth == 1

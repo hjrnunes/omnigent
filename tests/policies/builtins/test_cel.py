@@ -16,7 +16,6 @@ import celpy.celtypes
 from celpy.adapter import json_to_cel
 from celpy.evaluation import CELEvalError, CELFunction, Context, Evaluator
 
-from omnigent.policies.builtins import cel as cel_module
 from omnigent.policies.builtins._cel_short_circuit import ShortCircuitRunner
 from omnigent.policies.builtins.cel import (
     _PROGRAM_CACHE_SIZE,

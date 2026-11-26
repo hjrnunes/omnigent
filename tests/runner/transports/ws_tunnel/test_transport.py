@@ -23,6 +23,7 @@ from omnigent.runner.transports.ws_tunnel.transport import (
     _TunneledByteStream,
 )
 from omnigent.server import relay_stats
+from tests._helpers.polling import poll_until_async
 
 
 class _NoopWS:
@@ -115,12 +116,9 @@ async def test_handle_async_request_returns_response() -> None:
     task = asyncio.create_task(transport.handle_async_request(request))
 
     # Wait for the request to be opened in the registry.
-    await asyncio.sleep(0.01)
-
-    # Find the open request and feed it a response.
     session = reg.get("r1")
     assert session is not None
-    assert len(session.in_flight) == 1
+    await poll_until_async(lambda: session.in_flight)
     req_id = next(iter(session.in_flight))
 
     reg.route_response_frame(
@@ -165,10 +163,9 @@ async def test_handle_async_request_with_body() -> None:
         headers={"content-type": "application/json"},
     )
     task = asyncio.create_task(transport.handle_async_request(request))
-    await asyncio.sleep(0.01)
-
     session = reg.get("r1")
     assert session is not None
+    await poll_until_async(lambda: session.in_flight)
     req_id = next(iter(session.in_flight))
 
     reg.route_response_frame("r1", ResponseHeadFrame(id=req_id, status=201))
@@ -269,9 +266,8 @@ async def test_tunneled_byte_stream_probe_counts_only_real_body_waits() -> None:
     assert stream.body_wait_probe.wait_count == 0
 
     pending = asyncio.create_task(chunk_iter.__anext__())
-    await asyncio.sleep(0.01)
     # The queue was empty, so this read had to suspend.
-    assert stream.body_wait_probe.wait_count == 1
+    await poll_until_async(lambda: stream.body_wait_probe.wait_count == 1)
 
     reg.route_response_frame("r1", ResponseEndFrame(id="req1"))
     with pytest.raises(StopAsyncIteration):
@@ -286,10 +282,9 @@ async def test_handle_async_request_response_carries_the_body_wait_probe() -> No
     transport = WSTunnelTransport(reg, "r1")
 
     task = asyncio.create_task(transport.handle_async_request(_make_request()))
-    await asyncio.sleep(0.01)
-
     session = reg.get("r1")
     assert session is not None
+    await poll_until_async(lambda: session.in_flight)
     req_id = next(iter(session.in_flight))
     reg.route_response_frame("r1", ResponseHeadFrame(id=req_id, status=200))
     reg.route_response_frame("r1", ResponseEndFrame(id=req_id))
