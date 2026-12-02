@@ -525,8 +525,15 @@ asset with a sha256 check (the same control kiro-cli gets in the default
 image); the other vendor-installer rows run the harness's own `curl | bash`
 off mutable refs and are verified only with a `--version` check (cursor's
 installer cannot be pinned at all). `npm:<pkg-spec>` entries get no binary
-smoke check — confirm the binary yourself. UBI has no baked `agy`; use
-`EXTRA_HARNESS_CLIS=agy` there.
+smoke check — confirm the binary yourself.
+
+No image, including the published `omnigent-host` image, bakes in `agy`:
+the Antigravity CLI is closed-source and Google's terms do not allow
+redistributing it. Install it yourself on hosts that run the
+`antigravity-native` harness
+(`curl -fsSL https://antigravity.google/cli/install.sh | bash`), or use
+`EXTRA_HARNESS_CLIS=agy` only for an image you build and keep for your
+own use.
 
 ### Using it with the Modal sandbox provider
 

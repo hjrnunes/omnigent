@@ -3,7 +3,7 @@
 # image, selected by harness NAME.
 #
 # The host image's default CLI set (claude / codex / pi via npm, plus pinned
-# kiro-cli and agy) has no shared inclusion policy for additions yet, so this
+# kiro-cli) has no shared inclusion policy for additions yet, so this
 # script is the opt-in extension point: a downstream deployment names the extra
 # harnesses it wants baked in — via the EXTRA_HARNESS_CLIS build-arg — instead
 # of forking the Dockerfile:
@@ -49,8 +49,10 @@
 #               latest agent build, so VERSION pins are rejected
 #   kimi      → vendor installer (code.kimi.com/kimi-code/install.sh)
 #   agy       → pinned per-arch GitHub release asset + sha256 (AGY_VERSION +
-#               the two AGY_SHA256_* values) — the same control as the default
-#               image, exposed as a row because UBI does not bake agy by default
+#               the two AGY_SHA256_* values from the Dockerfiles). Never part
+#               of a published image: Google's terms do not allow
+#               redistributing agy, so use this row only for images you keep
+#               for your own use
 #
 # hermes is deliberately NOT a row: it requires Node >= 26 at runtime (its
 # installer self-installs a managed Node into the installing user's
@@ -68,8 +70,8 @@
 # Default-set CLIs are deliberately not rows: claude/codex/pi install unpinned
 # from npm in the Dockerfiles (override via the npm: escape hatch, e.g.
 # npm:@openai/codex@0.147.0), and kiro-cli is version-pinned there via the
-# KIRO_CLI_VERSION build ARG. agy IS a row (see install_agy) because UBI does
-# not install it by default.
+# KIRO_CLI_VERSION build ARG. agy IS a row (see install_agy) because no image
+# installs it by default.
 #
 # Also runnable by hand on any Linux host with bash, curl, and npm (for the
 # npm rows) — e.g. to test a row before rebuilding an image:
@@ -139,10 +141,9 @@ install_goose() { # <version|"">
 }
 
 install_agy() {
-    # The one row with real integrity pinning, mirroring the Dockerfile's baked
-    # agy: immutable per-arch GitHub release asset + sha256. The version and
-    # both sha256s come from the Dockerfile build ARGs (exported as ENV), so
-    # this row and the baked default stay on the same value.
+    # The one row with real integrity pinning: immutable per-arch GitHub
+    # release asset + sha256. The version and both sha256s come from the
+    # Dockerfile build ARGs (exported as ENV).
     [ -n "${AGY_VERSION:-}" ] \
         || die "agy needs AGY_VERSION — set it via the Dockerfile build ARG (see deploy/docker/Dockerfile)"
     local asset sha

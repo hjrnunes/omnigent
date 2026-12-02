@@ -134,7 +134,9 @@ for filename-based limits and their scope.
 Native TUI harnesses keep resumable session state in these roots:
 `claude-native/` and `opencode-native/` via `data_dir()`, `codex-native/`
 **†** via `bridge_root()` (pinned to `~/.omnigent`), and `pi-native/` **†**
-and `antigravity-native/` **†** (also pinned to `~/.omnigent`).
+(also pinned to `~/.omnigent`). The Antigravity CLI harness runs over ACP and
+keeps no bridge state; with a Gemini credential configured, agy's own state
+lives in `antigravity/acp-api-key/.gemini/` via `data_dir()`.
 The Codex bridge root is producer-owned and is not relocated by
 `OMNIGENT_DATA_DIR` or `OMNIGENT_CONFIG_HOME`.
 

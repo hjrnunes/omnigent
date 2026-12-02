@@ -183,12 +183,9 @@ FROM node:${NODE_VERSION}-slim AS node-runtime
 
 # ── Host runtime (`--target host`) ──────────────────────
 # Prebaked Omnigent host for remote sandboxes: full omnigent install,
-# git + tmux for harness runtime needs, procps + lsof so the antigravity-native
-# executor can discover agy's connect-RPC port (antigravity_native_rpc.py uses
-# `pgrep` in _list_agy_pids to find agy processes — with a /proc-scan fallback if
-# pgrep is absent — then `lsof` in resolve_language_server_port to read their
-# loopback ports; lsof has NO fallback, so a missing lsof silently yields "no
-# port" and breaks web-turn injection), bubblewrap to OS-sandbox the
+# git + tmux for harness runtime needs, procps + lsof for process and
+# loopback-port lookups (`lsof` finds the PID holding a stale harness or
+# server port), bubblewrap to OS-sandbox the
 # native harness terminals (mandatory and fail-loud on Linux), curl + CA
 # certificates for outbound HTTPS and in-sandbox downloads, plus the
 # coding-harness CLIs (claude / codex / pi / kiro-cli) so claude-sdk,
@@ -275,7 +272,7 @@ RUN npm install -g --no-audit --no-fund \
 # non-deterministic. The kiro-native harness is behaviorally coupled to a
 # specific kiro-cli build (Escape-interrupt leaves an empty composer, the
 # bracketed-paste multi-line path, the session-JSONL layout — all verified
-# against 2.10.0; grep `kiro-cli 2.10.0`). So pin it the same way as `agy` below:
+# against 2.10.0; grep `kiro-cli 2.10.0`). So pin it like the opt-in `agy` row:
 # fetch the immutable per-arch zip from the versioned CDN path and verify its
 # sha256, run the package's own (network-free) install.sh, then copy the binaries
 # onto a system PATH dir every sandbox user shares. A trailing `kiro-cli
@@ -307,62 +304,29 @@ RUN set -eu; \
     [ "$installed" = "$KIRO_CLI_VERSION" ] || { \
       echo "ERROR: kiro-cli reports '${installed:-<none>}', expected '$KIRO_CLI_VERSION'." >&2; exit 1; }; \
     echo "kiro-cli ${KIRO_CLI_VERSION} pinned (sha256 verified)"
-# Antigravity CLI (`agy`) — the antigravity-native harness shells out to `agy`
-# on the host, launching it in a tmux pane (see omnigent/antigravity_native*.py),
-# so a managed host image must carry it. It is NOT an npm package
-# (harness_install.py lists agy as a non-npm, installer-script harness), so it
-# can't join the `npm install -g` set above. The tarball holds a single
-# self-contained ``antigravity`` binary; install it as ``agy`` on a system PATH
-# dir every user shares (its bootstrapper default ~/.local/bin is per-user and
-# off the venv PATH). ``test -x`` fails the build loudly if the layout changes.
-#
-# Version + integrity pin: the native harness is behaviorally coupled to a
-# specific agy build (out-of-order transcript writes, connect-RPC quirks, and TUI
-# injection are all verified against 1.1.16 — grep ``agy 1.1.16`` under
-# omnigent/antigravity_native*). The official ``install.sh`` bootstrapper has NO
-# version flag — it always fetches the LATEST build from an auto-updater manifest
-# and old builds are not retained at any stable, reconstructable URL — so it
-# cannot pin anything. Instead we fetch the exact, immutable per-arch release
-# asset from GitHub and verify its SHA256: this both holds the verified version
-# AND fails the build if the bytes ever change underneath us, which is the actual
-# supply-chain control (a version-string check alone is not). To adopt a new agy:
-# re-verify the coupled behavior, then bump AGY_VERSION and both SHA256s (from
-# https://github.com/google-antigravity/antigravity-cli/releases).
-ARG AGY_VERSION=1.1.16
-ARG AGY_SHA256_AMD64=7742953b7835b457e9102f1357a493913657dfd147435584f609d58356ec085a
-ARG AGY_SHA256_ARM64=c71599bb548cf72dfe7a8f6c411b3c7a3623cd4b0f6276bae89c69f769d6c92d
-# Exported for install-harness-cli.sh's agy row, so a build that adds
-# EXTRA_HARNESS_CLIS=agy pins the same version + sha256 as the install above
-# (and UBI — which has no baked agy — pins the same values).
+# Antigravity CLI (`agy`) is NOT baked into this image. It is closed-source and
+# Google's terms do not allow redistributing it, so the published host image
+# must not carry it. The antigravity-native harness runs a user-installed,
+# unmodified `agy` over its official `agy acp` server; install it yourself with
+# Google's installer, or bake it into an image you build and keep for your own
+# use with EXTRA_HARNESS_CLIS=agy. That row fetches the immutable per-arch
+# release asset and verifies its sha256 against the values below (the official
+# install.sh always fetches the latest build and cannot pin). To adopt a new
+# agy, bump AGY_VERSION and both SHA256s from the release's asset digests at
+# https://github.com/google-antigravity/antigravity-cli/releases, and keep them
+# in sync with deploy/docker/Dockerfile.ubi.
+ARG AGY_VERSION=1.5.20
+ARG AGY_SHA256_AMD64=7a29d559fed896471a846e067023eee84e4bed60654f1dd0c9e00f70671565eb
+ARG AGY_SHA256_ARM64=561694715657ff8d3e790fd723de0a5e8be624e95f8b839f171cbafdf334ab9b
 ENV AGY_VERSION=${AGY_VERSION} \
     AGY_SHA256_AMD64=${AGY_SHA256_AMD64} \
     AGY_SHA256_ARM64=${AGY_SHA256_ARM64}
-RUN set -eu; \
-    arch="$(dpkg --print-architecture)"; \
-    case "$arch" in \
-      amd64) asset="agy_cli_linux_x64.tar.gz"; sha="$AGY_SHA256_AMD64" ;; \
-      arm64) asset="agy_cli_linux_arm64.tar.gz"; sha="$AGY_SHA256_ARM64" ;; \
-      *) echo "ERROR: unsupported arch '$arch' for agy" >&2; exit 1 ;; \
-    esac; \
-    url="https://github.com/google-antigravity/antigravity-cli/releases/download/${AGY_VERSION}/${asset}"; \
-    curl -fsSL -o /tmp/agy.tar.gz "$url"; \
-    echo "${sha}  /tmp/agy.tar.gz" | sha256sum -c -; \
-    tar -xzf /tmp/agy.tar.gz -C /tmp antigravity; \
-    install -m 0755 /tmp/antigravity /usr/local/bin/agy; \
-    rm -f /tmp/agy.tar.gz /tmp/antigravity; \
-    test -x /usr/local/bin/agy; \
-    installed="$(/usr/local/bin/agy --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"; \
-    if [ "$installed" != "$AGY_VERSION" ]; then \
-      echo "ERROR: agy reports '${installed:-<unparseable>}', expected '$AGY_VERSION'." >&2; \
-      exit 1; \
-    fi; \
-    echo "agy ${AGY_VERSION} pinned (sha256 verified)"
 
 # GitHub CLI (`gh`) — the read-only "GitHub" side panel shells out to `gh` in the
 # runner (omnigent/runner/github_resource.py: `gh pr view` / `gh pr diff` /
 # `gh api .../pulls/<n>/files`) to render the session branch's PR + file diffs, so
 # a managed host image must carry it or the panel degrades to a "gh not installed"
-# state. Pinned + SHA256-verified per arch, like agy above; to bump, update
+# state. Pinned + SHA256-verified per arch, like kiro-cli above; to bump, update
 # GH_VERSION and both SHA256s from the release's `gh_<ver>_checksums.txt` at
 # https://github.com/cli/cli/releases.
 ARG GH_VERSION=2.103.0

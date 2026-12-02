@@ -326,10 +326,35 @@ available on Windows yet.
 
 </details>
 
-`omnigent agy` requires agy 1.1.13 or newer. When `GEMINI_API_KEY` is set,
-direct Gemini API authentication takes precedence over agy's saved OAuth login.
+`omnigent agy` runs the Antigravity CLI through its official Agent Client
+Protocol server (`agy acp`), using the unmodified `agy` binary you install.
+Omnigent does not ship or patch agy. Install it with Google's installer, then
+run `agy` once to sign in:
 
-To configure native agy credentials, run `omni setup` →
+```bash
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+```
+
+`omnigent agy` is shorthand for `omnigent run --harness antigravity-native`,
+so every `run` option works (for example `omnigent agy -p "fix the failing
+test"`). Tool approvals appear as Omnigent approval cards; agy's
+`--dangerously-skip-permissions` flag is not used.
+
+agy signs in one of two ways:
+
+- **Your Google account (subscription).** With no Gemini credential
+  configured, agy keeps your own login and `~/.gemini` settings. Under
+  Google's terms, consumer-account usage may be used to improve Google's
+  products unless you opt out in your account settings. Use one account per
+  person; signing several accounts in concurrently can get them suspended.
+- **A Gemini API key or gateway.** When a Gemini credential is configured, or
+  `GEMINI_API_KEY` is set, it takes precedence over your login. agy then runs
+  against a private state directory under `~/.omnigent/antigravity`, so your
+  saved login is never replaced and your `~/.gemini` customizations are not
+  loaded. Paid-tier API usage is governed by the Gemini API terms instead of
+  the consumer terms.
+
+To configure a Gemini credential, run `omni setup` →
 **Antigravity** → **Configure native agy API key / gateway** → **Add a credential**
 and choose the option matching your connection:
 
@@ -341,14 +366,14 @@ and choose the option matching your connection:
   access. Omnigent manages profile authentication and model-name mapping; no
   workspace URL or token needs to be pasted into the gateway form.
 
-OpenAI Responses and Chat Completions endpoints are **not supported by native
+OpenAI Responses and Chat Completions endpoints are **not supported by
 agy**, even when they serve Gemini models. A separate protocol adapter would be
 required. The first Gemini credential becomes the default; select **Make default
 for Gemini** when switching, then start a fresh `omni agy` session.
 
-See the [native agy gateway guide](docs/native-agy-gateways.md) for compatibility
+See the [agy gateway guide](docs/native-agy-gateways.md) for compatibility
 requirements, model and authentication behavior, troubleshooting, and smoke
-steps. These settings configure native agy; the Antigravity Python SDK retains
+steps. These settings configure the agy CLI; the Antigravity Python SDK retains
 its separate key/Vertex setup.
 `omnigent opencode` requires OpenCode 2.0.x (`npm i -g @opencode/cli@2.0.32`).
 Its free models need no sign-in; run `opencode auth login` to add your own

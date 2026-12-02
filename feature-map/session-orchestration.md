@@ -173,8 +173,8 @@ MCP independent creation.
   `mcp__omnigent__sys_session_update` and `mcp__omnigent__sys_project_update`,
   and the session lands in its folder
   mid-turn (`test_native_claude_files_itself_into_a_project`, nightly). Cursor
-  and Antigravity sessions reach the same three tools through their relay
-  allowlists, which approve them without an in-terminal prompt.
+  sessions reach the same three tools through their relay allowlist, which
+  approves them without an in-terminal prompt.
 - Use the existing Share dialog to share the sender or receiver, then repeat.
   A read-only share of the sender keeps both tools working; an edit share
   refuses them.

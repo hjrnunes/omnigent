@@ -145,12 +145,13 @@ RUN set -eu; \
       echo "ERROR: kiro-cli reports '${installed:-<none>}', expected '$KIRO_CLI_VERSION'." >&2; exit 1; }; \
     echo "kiro-cli ${KIRO_CLI_VERSION} pinned (sha256 verified)"
 
-# agy is not baked into UBI by default — install it via EXTRA_HARNESS_CLIS=agy,
-# which pins the same immutable per-arch release asset + sha256 as the default
-# image. Keep AGY_VERSION and both SHA256s in sync with deploy/docker/Dockerfile.
-ARG AGY_VERSION=1.1.16
-ARG AGY_SHA256_AMD64=7742953b7835b457e9102f1357a493913657dfd147435584f609d58356ec085a
-ARG AGY_SHA256_ARM64=c71599bb548cf72dfe7a8f6c411b3c7a3623cd4b0f6276bae89c69f769d6c92d
+# agy is never baked in: Google's terms do not allow redistributing it. A
+# private image can opt in with EXTRA_HARNESS_CLIS=agy, which pins the
+# immutable per-arch release asset + sha256 below. Keep AGY_VERSION and both
+# SHA256s in sync with deploy/docker/Dockerfile.
+ARG AGY_VERSION=1.5.20
+ARG AGY_SHA256_AMD64=7a29d559fed896471a846e067023eee84e4bed60654f1dd0c9e00f70671565eb
+ARG AGY_SHA256_ARM64=561694715657ff8d3e790fd723de0a5e8be624e95f8b839f171cbafdf334ab9b
 ENV AGY_VERSION=${AGY_VERSION} \
     AGY_SHA256_AMD64=${AGY_SHA256_AMD64} \
     AGY_SHA256_ARM64=${AGY_SHA256_ARM64}

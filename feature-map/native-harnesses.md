@@ -330,8 +330,7 @@ API key / gateway. If existing providers conflict, choose the Gemini default
 before entering the harness menu. Then start a new CLI or web session.
 
 **Approval inbox:** open Inbox in the sidebar to answer a pending permission
-without opening its session. Antigravity's Chat and Inbox cards both offer
-the advertised session and saved-rule choices.
+without opening its session.
 
 **Devin questions:** start Devin from the CLI or the new-session picker and ask
 it to use `ask_user_question` with selectable options. Answer in Chat or open Inbox
@@ -445,7 +444,6 @@ columns name one journey test per harness; "—" means none exists yet.
 
 | Harness | CLI | Mock | Chat render test | Other journey test | Dev skill |
 |---|---|---|---|---|---|
-| `antigravity-native` | `omnigent antigravity` or `omnigent agy` | no | — | tests/e2e/test_antigravity_native_isolated_hooks_e2e.py::test_dispatched_agy_session_loads_user_hooks | [antigravity-native-e2e-dev](../.claude/skills/antigravity-native-e2e-dev/SKILL.md) |
 | `claude-native` | `omnigent claude` | yes | tests/e2e_ui/messages/test_native_claude_render_parity.py::test_native_claude_message_render_parity | tests/e2e/test_claude_native_cli_resume_e2e.py::test_claude_native_cli_resume_restores_history | — |
 | `codex-native` | `omnigent codex` | yes | tests/e2e_ui/messages/test_native_codex_render_parity.py::test_native_codex_message_render_parity | tests/e2e/test_codex_native_cli_resume_e2e.py::test_codex_native_cli_resume_restores_history | — |
 | `cursor-native` | `omnigent cursor` | no | tests/e2e_ui/messages/test_native_cursor_render_parity.py::test_native_cursor_message_render_parity | tests/e2e/test_cursor_native_cli_e2e.py::test_cursor_native_cli_smoke | — |
@@ -550,15 +548,11 @@ the extra fields. Resolver and raw-tunnel checks:
 Configure native agy API key / gateway → Add a credential offers a native Gemini
 URL/key or a local Databricks profile. The gateway must speak native Gemini;
 OpenAI Responses and Chat Completions endpoints are not supported.
-`tests/e2e_ui/shells/test_antigravity_gateway_setup.py` owns fresh daemon/host
-processes and a fake Gemini upstream. With agy and tmux installed, run
-`OMNIGENT_E2E_ANTIGRAVITY=mock uv run pytest tests/e2e_ui/shells/test_antigravity_gateway_setup.py --ui-skip-build`.
-The journeys check setup, file tools, reload/recall, process resume without
-duplicate history, and browser repair guidance. They use simulated upstreams;
-live external-gateway compatibility remains unverified. See [the gateway
-guide](../docs/native-agy-gateways.md) for live smoke steps.
-The reader/server replay regression is
-`tests/server/integration/test_sessions_external_item_idempotency.py::test_agy_reader_restart_preserves_messages_and_tool_pairs`.
+The harness runs `agy acp`; credential resolution and the per-mode launch are
+covered by `tests/harnesses/antigravity_native/` and
+`tests/runtime/test_antigravity_native_spawn_env.py`. Both use simulated
+upstreams; live external-gateway compatibility remains unverified. See [the
+gateway guide](../docs/native-agy-gateways.md) for live smoke steps.
 
 **`claude-managed-mcp-relay`, both Claude native launch paths:** the launch
 environment and the entry check are covered by
@@ -655,14 +649,6 @@ Cross-harness journeys:
   answer releases the composer for one message. Manually, narrow Claude's
   terminal while a question is pending, send an unrelated Chat message, then
   answer the question and verify that the held message arrives once.
-
-- **Antigravity permission choices (Chat and Inbox):**
-  `tests/e2e_ui/approvals/test_agy_permission_full_prompt.py::test_agy_permission_persist_request_round_trip`
-  uses a recorded permission prompt and the real server to check both choices
-  on both surfaces. Chat records the choice as requested, since Antigravity
-  does not confirm rule persistence. This does not run a live Antigravity
-  terminal or prove that a rule is saved. Saved rules belong to the current
-  Omnigent session; new sessions have separate settings.
 
 - **`launch-cli` and `launch-web`, Pi CLI compatibility (own environment):**
   `tests/e2e/test_pi_native_cli_version_floor_e2e.py::test_real_pi_cli_version_floor`

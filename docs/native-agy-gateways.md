@@ -1,11 +1,15 @@
-# Native agy credentials and gateways
+# agy credentials and gateways
 
 `omni agy` uses the native Gemini API when configured with an API key or
 gateway. A gateway must match the API protocol, authentication method, and
 models agy requests. Serving a Gemini model through an OpenAI-compatible API
 does not make that endpoint compatible with agy.
 
-These settings apply to the native Antigravity CLI. The `antigravity` Python
+These settings apply to the Antigravity CLI harness (`antigravity-native`),
+which runs your installed `agy` through its official `agy acp` server. With a
+credential configured, agy runs against a private state directory under
+`~/.omnigent/antigravity` and signs in with the key over ACP, so your own agy
+login is left untouched. The `antigravity` Python
 SDK harness has [separate authentication settings](AGENT_YAML_SPEC.md#antigravity-gemini).
 
 ## Choose a connection
@@ -32,7 +36,7 @@ pass-through, a Google API key. For example:
 | Gateway label | `team-gemini` — a name you choose, not a URL |
 | Gemini gateway API root | `https://gateway.example/gemini` |
 | Gateway API key | The key accepted by that gateway's native Gemini route |
-| agy model | Leave blank for agy's default, or use a value accepted by `agy --model` |
+| agy model | Leave blank for agy's default, or use a model id listed by `agy models` |
 
 With that example root, agy sends requests to
 `https://gateway.example/gemini/v1beta/models/<model>:streamGenerateContent`.
@@ -70,26 +74,25 @@ interchangeable with these native Gemini routes.
 
 ### Test an independent gateway
 
-Keep the existing credentialless mock journey as the deterministic regression
-test. It runs actual setup, a fresh daemon, the runner, and real agy against a
-fake native Gemini server, including a file-tool round trip:
+The deterministic regression tests are the credential, gateway, and spawn-env
+suites, which run against simulated upstreams:
 
 ```sh
-OMNIGENT_E2E_ANTIGRAVITY=mock uv run --no-sync pytest \
-  tests/e2e_ui/shells/test_antigravity_gateway_setup.py -q -k direct
+uv run --no-sync pytest tests/harnesses/antigravity_native \
+  tests/runtime/test_antigravity_native_spawn_env.py -q
 ```
 
 For independent live evidence, use a pinned LiteLLM release and an authorized
 Google AI Studio key or an already configured native Gemini gateway. Configure
 its `/gemini` root through **Gemini API gateway — URL + key**, make it the Gemini
-default, and run the [tool, follow-up, and resume smoke](#select-and-verify-the-connection).
+default, and run the [tool and follow-up smoke](#select-and-verify-the-connection).
 Check gateway logs to confirm that the main and auxiliary requests went through
 that gateway with the expected models. Use an intentionally invalid gateway key
 in a separate test credential to verify authentication fails instead of bypassing
 the gateway. Record the gateway version, agy version, model choices, and results.
 
-That live run tests the gateway implementation and its actual upstream. The mock
-journey does not establish a third-party gateway's compatibility. A local gateway
+That live run tests the gateway implementation and its actual upstream. The
+simulated-upstream suites do not establish a third-party gateway's compatibility. A local gateway
 backed by Omnigent's Databricks adapter is useful for testing setup, but does not
 replace this independent canary. Run the same smoke against a second gateway
 before claiming interoperability across implementations.
@@ -155,7 +158,7 @@ existing local host daemon after changing its authentication environment.
 ## Select and verify the connection
 
 Existing gateway/local providers keep their pre-upgrade routing: `default: true`
-does not activate a `gemini:` block for native agy. Select **Make default for
+does not activate a `gemini:` block for agy. Select **Make default for
 Gemini** in setup, or explicitly include `gemini` in the default scope (for
 example `default: [anthropic, openai, gemini]`). Setup preserves the other
 families when selecting Gemini and writes an explicit scope. Until then,
@@ -190,17 +193,9 @@ omni agy
 
 Ask: **Read gateway-smoke.txt using the file tool and quote its contents.**
 Confirm a tool call occurs and the reply contains the file's actual text.
-Then ask a follow-up question about the content. Exit and use
-`omni agy --resume` to resume that conversation and verify continuity.
-In the web UI, stop the test session's terminal, click **Resume session**, and
-ask another question about the file without using tools. Earlier messages and
-the original tool result should appear once, followed by the new turn.
-Repeat in a fresh conversation after switching to another credential.
-
-Resume deduplication applies to transcript items recorded with stable source
-IDs. Older items recorded before this fix retain their original IDs and may be
-replayed once when first resumed after upgrading; existing duplicate history is
-not removed.
+Then ask a follow-up question about the content in the same session and
+confirm the answer uses the earlier turn. Repeat in a fresh session after
+switching to another credential.
 
 For a 404, check both the API route and the availability of the requested model;
 changing `/model` cannot repair an incompatible API protocol. For a 401/403,

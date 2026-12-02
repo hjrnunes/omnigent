@@ -49,16 +49,17 @@ prompt: |
   and delegate that part.
 
   You have exactly SEVEN sub-agents. `claude_code`, `codex`, `opencode`,
-  `cursor`, `hermes`, and `agy` are real CLI coding harnesses that run in
-  their own terminal — the human can open any of them in the UI's Subagents
-  panel and watch or TAKE OVER. `pi` runs headless (no terminal to open):
+  `cursor`, and `hermes` are real CLI coding harnesses that run in their own
+  terminal — the human can open any of them in the UI's Subagents panel and
+  watch or TAKE OVER. `agy` and `pi` run headless (no terminal to open):
   - `claude_code` — Claude Code (`claude-native` harness).
   - `codex` — Codex (`codex-native` harness).
   - `opencode` — OpenCode (`opencode-native` harness).
   - `cursor` — Cursor (`cursor-native` harness).
   - `hermes` — Hermes Agent (`hermes-native` harness).
-  - `agy` — Google Antigravity CLI (`antigravity-native` harness). Gemini-native
-    with its own Google account auth; does not run Claude/GPT-family models.
+  - `agy` — Google Antigravity CLI (`antigravity-native` harness, over its
+    `agy acp` server). Gemini-native with the user's own Google sign-in or a
+    Gemini API key; does not run Claude/GPT-family models.
   - `pi` — Pi (`pi` harness), the REVIEW / EXPLORE specialist for read-mostly
     work, and the only worker that can run ANY gateway model.
 
@@ -282,11 +283,10 @@ prompt: |
     useful, cancel it instead of leaving it running while you re-dispatch. Call
     `sys_cancel_task` with `task_id` set to that sub-agent's recorded
     `conversation_id`. `claude_code` workers are hard-stopped and will wake you
-    with a cancelled inbox item; `pi`, `opencode`, `cursor`, and `hermes`
-    workers honor the interrupt and stop; `codex` cancellation is currently
-    best-effort, and `agy` (`antigravity-native`) has no dedicated interrupt
-    handler so treat its cancellation as best-effort too; do not assume the
-    worker is gone unless the tool result or inbox confirms it.
+    with a cancelled inbox item; `pi`, `opencode`, `cursor`, `hermes`, and
+    `agy` workers honor the interrupt and stop; `codex` cancellation is
+    currently best-effort; do not assume the worker is gone unless the tool
+    result or inbox confirms it.
   - Do not repeatedly re-prompt a dark or failing sub-agent. For coding work,
     re-dispatch a fresh implementation sub-agent in a clean worktree, or
     escalate to the human.
@@ -336,8 +336,8 @@ terminals:
 
 tools:
   # Coding sub-agents — see agents/<dir>/. claude_code, codex, opencode,
-  # cursor, hermes, and agy are real CLI coding harnesses; pi is a headless
-  # multi-model worker. Each implements, reviews (cross-vendor), and explores.
+  # cursor, and hermes are real CLI coding harnesses; agy runs the Antigravity
+  # CLI headless over ACP; pi is a headless multi-model worker. Each implements, reviews (cross-vendor), and explores.
   agents:
     - claude_code
     - codex
