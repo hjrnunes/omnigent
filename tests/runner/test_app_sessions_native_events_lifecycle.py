@@ -5040,19 +5040,17 @@ async def test_auxiliary_codex_tui_exit_preserves_app_server(
     assert not [event for event in events if event.get("type") == "session.status"]
 
 
-@pytest.mark.parametrize("terminal_name", ["qwen", "antigravity"])
+@pytest.mark.parametrize("terminal_name", ["qwen"])
 @pytest.mark.asyncio
 async def test_required_terminal_clean_quit_publishes_idle_not_failed(
     terminal_name: str,
 ) -> None:
-    """A clean ``/quit`` of qwen/antigravity-native is not a crash.
+    """A clean ``/quit`` of qwen-native is not a crash.
 
-    Both harnesses leave the exit-classification memo stuck on ``running`` at
-    quit time — qwen's "powering down" redraw trips the PTY-activity watcher,
-    and antigravity-native is deliberately excluded from the PTY ``emit_status``
-    role set (the RPC reader owns working-status). So ``session_was_idle`` is
-    ``False`` even though the user quit normally. The runner must special-case
-    these terminals: publish a final ``idle`` (to clear the web "Working…"
+    Qwen leaves the exit-classification memo stuck on ``running`` at quit
+    time: its "powering down" redraw trips the PTY-activity watcher. So
+    ``session_was_idle`` is ``False`` even though the user quit normally. The
+    runner must special-case this terminal: publish a final ``idle`` (to clear the web "Working…"
     spinner) and release the harness, but never render the spurious red
     ``required_terminal_exited`` failure card.
 

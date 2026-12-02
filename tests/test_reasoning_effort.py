@@ -237,11 +237,10 @@ def test_efforts_for_harness_distinguishes_unsupported_from_unknown() -> None:
     returns ``None`` (callers cannot classify it, so a filter must pass the
     value through rather than drop what a plugin harness might accept).
     """
-    from omnigent.util.reasoning_effort import GEMINI_EFFORTS, efforts_for_harness
+    from omnigent.util.reasoning_effort import efforts_for_harness
 
     assert efforts_for_harness("claude-sdk") == ANTHROPIC_EFFORTS
     assert efforts_for_harness("claude-native") == ANTHROPIC_EFFORTS
-    assert efforts_for_harness("antigravity-native") == GEMINI_EFFORTS
     # pi declares its own family, so it resolves to a real vocabulary.
     assert efforts_for_harness("pi") == PI_EFFORTS
     assert efforts_for_harness("pi-native") == PI_EFFORTS
@@ -252,6 +251,7 @@ def test_efforts_for_harness_distinguishes_unsupported_from_unknown() -> None:
     assert efforts_for_harness("codex") == CODEX_EFFORTS
     # Known, but declared EffortFamily.NONE.
     assert efforts_for_harness("opencode-native") == frozenset()
+    assert efforts_for_harness("antigravity-native") == frozenset()
     # Not in the registry at all — unclassifiable, not unsupported.
     assert efforts_for_harness("some-plugin-harness") is None
     assert efforts_for_harness(None) is None

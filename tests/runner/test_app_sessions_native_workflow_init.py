@@ -1066,21 +1066,21 @@ async def test_ensure_native_terminal_non_owned_close_fails_returns_409() -> Non
     """When a non-owned terminal cannot be closed, the shell returns a 409 conflict."""
     from omnigent.runner.native import _ensure_native_terminal
 
-    existing = _terminal_view("foreign", terminal_id="terminal_antigravity_main")
+    existing = _terminal_view("foreign", terminal_id="terminal_codex_main")
     registry = _FakeEnsureRegistry(existing=existing, close_ok=False)
 
     resp = await _ensure_native_terminal(
-        "antigravity",
+        "codex",
         _ensure_ctx(registry),
         ensure_locks={},
         is_owned=lambda _reg, _view: False,
-        conflict_message="Existing antigravity terminal is not runner-owned.",
+        conflict_message="Existing codex terminal is not runner-owned.",
     )
 
     assert resp is not None and resp.status_code == 409
     body = json.loads(bytes(resp.body))
     assert body["error"]["code"] == "terminal_conflict"
-    assert body["error"]["message"] == "Existing antigravity terminal is not runner-owned."
+    assert body["error"]["message"] == "Existing codex terminal is not runner-owned."
 
 
 @pytest.mark.asyncio

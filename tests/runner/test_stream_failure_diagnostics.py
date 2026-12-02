@@ -949,7 +949,7 @@ async def test_earlier_terminal_exit_does_not_relabel_a_later_stream_drop(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("terminal_name", ["claude", "qwen", "antigravity"])
+@pytest.mark.parametrize("terminal_name", ["claude", "qwen"])
 @pytest.mark.parametrize("tracked_child", [False, True])
 @pytest.mark.parametrize("response_created", [False, True])
 async def test_clean_terminal_exit_cancels_its_live_stream(
