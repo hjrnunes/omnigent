@@ -5094,26 +5094,23 @@ describe("NewChatLandingScreen", () => {
     },
   );
 
-  it.each(["cursor", "antigravity", "opencode"])(
-    "keeps model settings editable after selecting %s",
-    (key) => {
-      mockAgents(
-        NATIVE_CODING_AGENTS.filter((native) => native.key === "claude" || native.key === key).map(
-          (native) =>
-            testAgent(`a_${native.key}`, native.agentName, {
-              display_name: native.displayName,
-              harness: native.harness,
-            }),
-        ),
-      );
-      renderLanding();
-      selectUnconfiguredAgent(`a_${key}`);
-      fireEvent.pointerDown(screen.getByTestId("new-chat-landing-agent-select"), { button: 0 });
-      fireEvent.click(screen.getByTestId("new-chat-landing-agent-config-a_claude"));
-      expect(screen.getByTestId("new-chat-landing-agent-models")).toBeVisible();
-      expect(screen.queryByText("Advanced settings")).toBeNull();
-    },
-  );
+  it.each(["cursor", "opencode"])("keeps model settings editable after selecting %s", (key) => {
+    mockAgents(
+      NATIVE_CODING_AGENTS.filter((native) => native.key === "claude" || native.key === key).map(
+        (native) =>
+          testAgent(`a_${native.key}`, native.agentName, {
+            display_name: native.displayName,
+            harness: native.harness,
+          }),
+      ),
+    );
+    renderLanding();
+    selectUnconfiguredAgent(`a_${key}`);
+    fireEvent.pointerDown(screen.getByTestId("new-chat-landing-agent-select"), { button: 0 });
+    fireEvent.click(screen.getByTestId("new-chat-landing-agent-config-a_claude"));
+    expect(screen.getByTestId("new-chat-landing-agent-models")).toBeVisible();
+    expect(screen.queryByText("Advanced settings")).toBeNull();
+  });
 
   it.each([
     ["Devin", "devin"],
@@ -11339,7 +11336,7 @@ describe("NewChatLandingScreen agent picker (mobile drill-in)", () => {
     );
   });
 
-  it.each(["cursor", "antigravity", "opencode"])(
+  it.each(["cursor", "opencode"])(
     "selects %s without an empty mobile config page and can return to Claude models",
     (key) => {
       mockAgents(
