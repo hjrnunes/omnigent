@@ -257,6 +257,30 @@ def test_droid_is_registered_in_core() -> None:
     assert "capabilities" in droid_rows[0]
 
 
+def test_antigravity_native_runs_on_the_generic_acp_wrap() -> None:
+    """agy is driven over its official ``agy acp`` server, not a terminal bridge."""
+    from omnigent.harness_capabilities import Elicitation, IntegrationMode, Resume
+
+    assert hp.harness_modules()["antigravity-native"] == "omnigent.inner.acp_harness"
+    assert hp.spawn_env_builders()["antigravity-native"] == (
+        "omnigent.harnesses.antigravity_native.spawn_env:build_spawn_env"
+    )
+    assert hp.model_env_keys()["antigravity-native"] == "HARNESS_ACP_MODEL"
+    assert hp.harness_labels()["antigravity-native"] == "Antigravity CLI"
+
+    capabilities = hp.harness_capabilities()["antigravity-native"]
+    assert capabilities.integration_mode is IntegrationMode.ACP_SUBPROCESS
+    assert capabilities.elicitation is Elicitation.SSE_PERMISSION
+    assert capabilities.resume is Resume.COLD_ONLY
+    assert capabilities.interrupt is True
+    assert capabilities.streaming is True
+
+    native_spellings = {"antigravity-native", "agy-native", "native-agy", "native-antigravity"}
+    assert native_spellings.isdisjoint(hp.native_harnesses())
+    assert all(agent.harness != "antigravity-native" for agent in hp.native_agents())
+    assert hp.native_provider_for_key("antigravity") is None
+
+
 def test_community_harness_can_register_background_title_generator(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

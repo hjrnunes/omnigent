@@ -203,6 +203,62 @@ async def test_session_new_success_skips_authenticate_despite_auth_methods() -> 
 
 
 @pytest.mark.asyncio
+async def test_configured_auth_method_authenticates_once_before_session_new() -> None:
+    """``auth_method`` sends ``authenticate`` up front, once per subprocess.
+
+    agy keeps its saved login unless told otherwise, so an API-key launch must
+    select ``gemini-api-key`` before the first ``session/new``.
+    """
+    ex = AcpExecutor(
+        AcpAgentConfig(command="x", session_id_mode="server", auth_method="gemini-api-key")
+    )
+    calls: list[tuple[str, dict]] = []
+
+    async def fake_rpc(method, params, timeout=30.0):
+        calls.append((method, params))
+        if method == "initialize":
+            return {
+                "result": {"authMethods": [{"id": "oauth-personal"}, {"id": "gemini-api-key"}]}
+            }
+        if method == "authenticate":
+            return {"result": {}}
+        if method == "session/new":
+            return {"result": {"sessionId": f"sid-{len(calls)}"}}
+        raise AssertionError(f"unexpected {method}")
+
+    ex._rpc = fake_rpc  # type: ignore[assignment]
+    await ex._ensure_initialized()
+    await ex._ensure_session()
+    ex._session_id = None
+    await ex._ensure_session()
+
+    assert [method for method, _ in calls] == [
+        "initialize",
+        "authenticate",
+        "session/new",
+        "session/new",
+    ]
+    assert calls[1][1] == {"methodId": "gemini-api-key"}
+
+
+@pytest.mark.asyncio
+async def test_configured_auth_method_failure_stops_before_session_new() -> None:
+    ex = AcpExecutor(AcpAgentConfig(command="x", auth_method="gemini-api-key"))
+    calls: list[str] = []
+
+    async def fake_rpc(method, params, timeout=30.0):
+        calls.append(method)
+        if method == "authenticate":
+            return {"error": {"code": -32603, "message": "GEMINI_API_KEY is not set"}}
+        return {"result": {}}
+
+    ex._rpc = fake_rpc  # type: ignore[assignment]
+    with pytest.raises(RuntimeError, match="GEMINI_API_KEY is not set"):
+        await ex._ensure_session()
+    assert calls == ["authenticate"]
+
+
+@pytest.mark.asyncio
 async def test_initialize_skips_authenticate_without_auth_methods() -> None:
     ex = AcpExecutor(AcpAgentConfig(command="x"))
     calls: list[str] = []
@@ -1425,6 +1481,21 @@ def test_harness_wrap_reads_permission_mode(monkeypatch: pytest.MonkeyPatch) -> 
     assert isinstance(ex, AcpExecutor)
     assert ex._config.permission_mode == "bypassPermissions"
     assert ex._bypass_permissions is True
+
+
+def test_harness_wrap_reads_auth_method(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``HARNESS_ACP_AUTH_METHOD`` reaches the config; unset or blank means none."""
+    from omnigent.inner import acp_harness
+
+    monkeypatch.setenv("HARNESS_ACP_COMMAND", "agy acp")
+    monkeypatch.setenv("HARNESS_ACP_AUTH_METHOD", " gemini-api-key ")
+    assert acp_harness._build_acp_executor()._config.auth_method == "gemini-api-key"
+
+    for unset in ("", "   "):
+        monkeypatch.setenv("HARNESS_ACP_AUTH_METHOD", unset)
+        assert acp_harness._build_acp_executor()._config.auth_method is None
+    monkeypatch.delenv("HARNESS_ACP_AUTH_METHOD")
+    assert acp_harness._build_acp_executor()._config.auth_method is None
 
 
 def test_harness_wrap_permission_mode_defaults_to_auto(monkeypatch: pytest.MonkeyPatch) -> None:
