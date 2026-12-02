@@ -69,9 +69,9 @@ it.each([
 });
 
 it("uses declared effort families only for SDK harnesses", () => {
-  const families = { "claude-sdk": "anthropic", "antigravity-native": "gemini" };
+  const families = { "claude-sdk": "anthropic", "kiro-native": "gemini" };
   expect(sdkEffortFamilyForHarness("claude-sdk", families)).toBe("anthropic");
-  expect(sdkEffortFamilyForHarness("antigravity-native", families)).toBeNull();
+  expect(sdkEffortFamilyForHarness("kiro-native", families)).toBeNull();
   expect(sdkEffortFamilyForHarness(null, families)).toBeNull();
 });
 

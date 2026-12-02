@@ -1,7 +1,7 @@
 """Shared owner-pid marker + orphan prune for native-harness bridge dirs.
 
-Each native coding-agent harness (claude / codex / antigravity / opencode /
-pi) keeps a per-session bridge directory under its own bridge root holding the
+Each native coding-agent harness (claude / codex / opencode / pi) keeps a
+per-session bridge directory under its own bridge root holding the
 ``bridge.json`` token, MCP/policy config, and hook state. Some harnesses also
 co-locate persistent resume state there. When a launcher crashes or a session
 is abandoned, disposable bridge material must be reclaimed without deleting
@@ -13,7 +13,7 @@ considers dirs whose owner is provably dead while leaving live dirs alone;
 harnesses may apply an additional retention policy, which also decides
 whether an unmarked dir is reclaimable.
 
-This module factors the marker write and the per-root sweep so all five
+This module factors the marker write and the per-root sweep so all four
 harnesses share one implementation (the per-harness modules only supply their
 own bridge root), plus a dynamic cross-harness reaper for host maintenance or
 standalone runner startup. It mirrors the terminal orphan sweep

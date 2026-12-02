@@ -926,66 +926,6 @@ def test_codex_command_env_var_overrides_config_command(
     assert captured["command"] == "/from/env"
 
 
-def test_antigravity_command_env_var_passes_command_to_run_antigravity_native(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """``OMNIGENT_ANTIGRAVITY_PATH`` forwards ``command`` to the runner."""
-    captured: dict[str, object] = {}
-    monkeypatch.setenv("OMNIGENT_ANTIGRAVITY_PATH", "/x/y")
-    monkeypatch.setattr("omnigent.cli._load_effective_config", dict)
-    monkeypatch.setattr("omnigent.cli._ensure_backend", lambda *_: "http://localhost:0")
-    monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.main.run_antigravity_native",
-        lambda **kwargs: captured.update(kwargs),
-    )
-
-    result = CliRunner().invoke(cli, ["antigravity"])
-
-    assert result.exit_code == 0, result.output
-    assert captured["command"] == "/x/y"
-
-
-def test_antigravity_command_honors_config_command_when_env_absent(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """``harness.antigravity-native.command`` config is used when no env var is set."""
-    captured: dict[str, object] = {}
-    monkeypatch.delenv("OMNIGENT_ANTIGRAVITY_PATH", raising=False)
-    monkeypatch.setattr(
-        "omnigent.cli._load_effective_config",
-        lambda: {"harness": {"antigravity-native": {"command": "/from/config"}}},
-    )
-    monkeypatch.setattr("omnigent.cli._ensure_backend", lambda *_: "http://localhost:0")
-    monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.main.run_antigravity_native",
-        lambda **kwargs: captured.update(kwargs),
-    )
-
-    result = CliRunner().invoke(cli, ["antigravity"])
-
-    assert result.exit_code == 0, result.output
-    assert captured["command"] == "/from/config"
-
-
-def test_antigravity_command_empty_resolved_falls_back_to_none(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """With no override, ``command`` is ``None`` so agy's binary discovery runs."""
-    captured: dict[str, object] = {}
-    monkeypatch.delenv("OMNIGENT_ANTIGRAVITY_PATH", raising=False)
-    monkeypatch.setattr("omnigent.cli._load_effective_config", dict)
-    monkeypatch.setattr("omnigent.cli._ensure_backend", lambda *_: "http://localhost:0")
-    monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.main.run_antigravity_native",
-        lambda **kwargs: captured.update(kwargs),
-    )
-
-    result = CliRunner().invoke(cli, ["antigravity"])
-
-    assert result.exit_code == 0, result.output
-    assert captured["command"] is None
-
-
 # ---------------------------------------------------------------------------
 # Native harness config args → terminal_launch_args (CLI args appended after)
 # ---------------------------------------------------------------------------
@@ -1470,6 +1410,33 @@ def test_copilot_command_rejects_explicit_harness(monkeypatch: pytest.MonkeyPatc
 
     assert result.exit_code != 0
     assert "always uses the copilot harness" in result.output
+    dispatch.assert_not_called()
+
+
+@pytest.mark.parametrize("command", ["agy", "antigravity"])
+def test_agy_command_forwards_to_run_on_the_antigravity_native_harness(
+    monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    """``omnigent agy`` and ``antigravity`` dispatch ``run --harness antigravity-native``."""
+    result, dispatch = _invoke_bundled_agent_command(
+        monkeypatch, [command, "-p", "summarize this repository", "--model", "m1"]
+    )
+
+    assert result.exit_code == 0, result.output
+    dispatch.assert_called_once()
+    kwargs = dispatch.call_args.kwargs
+    assert kwargs["target"] is None
+    assert kwargs["harness"] == "antigravity-native"
+    assert kwargs["prompt"] == "summarize this repository"
+    assert kwargs["model"] == "m1"
+    assert kwargs["resume_parts"][:4] == ["omnigent", "run", "--harness", "antigravity-native"]
+
+
+def test_agy_command_rejects_explicit_harness(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``--harness`` on the agy shorthand is a usage error, not a silent override."""
+    result, dispatch = _invoke_bundled_agent_command(monkeypatch, ["agy", "--harness=codex"])
+
+    assert result.exit_code != 0
     dispatch.assert_not_called()
 
 
@@ -8029,11 +7996,6 @@ def test_native_terminal_dispatch_specs_cover_registered_native_agents() -> None
             "goose-native",
             "omnigent.harnesses.goose_native.main.run_goose_native",
             {"extra_args": ("--model", "native-model")},
-        ),
-        (
-            "antigravity-native",
-            "omnigent.harnesses.antigravity_native.main.run_antigravity_native",
-            {"extra_args": (), "model": "native-model"},
         ),
         (
             "qwen-native",

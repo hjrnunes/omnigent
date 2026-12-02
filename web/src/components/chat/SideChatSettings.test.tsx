@@ -18,7 +18,7 @@ vi.mock("@/lib/agentLabels", async (importOriginal) => ({
   useHarnessEffortFamilies: () => ({
     "claude-sdk": "anthropic",
     codex: "openai",
-    "antigravity-native": "gemini",
+    "kiro-native": "gemini",
   }),
 }));
 
@@ -593,7 +593,7 @@ it("hides unsupported custom native effort", () => {
       <SideChatSettings
         session={{
           ...child,
-          harness: "antigravity-native",
+          harness: "kiro-native",
           labels: { "omnigent.ui": "terminal" },
           codexModelOptions: [],
         }}

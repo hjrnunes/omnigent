@@ -15,7 +15,6 @@ from dataclasses import dataclass, field
 from typing import TypeVar, cast
 
 from omnigent._wrapper_labels import (
-    ANTIGRAVITY_NATIVE_WRAPPER_VALUE,
     CLAUDE_NATIVE_WRAPPER_VALUE,
     CODEX_NATIVE_WRAPPER_VALUE,
     CURSOR_NATIVE_WRAPPER_VALUE,
@@ -104,7 +103,7 @@ class NativeHarnessProvider:
     spawn_env_builder: str | None = None
     # Session-label key carrying this harness's bridge id, when its spawn-env
     # builder takes a ``bridge_id=`` kwarg resolved from session labels
-    # (codex/opencode/antigravity). ``None`` for bare builders and for harnesses
+    # (codex/opencode). ``None`` for bare builders and for harnesses
     # whose bridge id resolves through a different path (e.g. claude).
     bridge_id_label_key: str | None = None
     interrupt_handler: str | None = None
@@ -230,15 +229,6 @@ DEVIN_NATIVE_CODING_AGENT = NativeCodingAgent(
     terminal_name="devin",
 )
 
-ANTIGRAVITY_NATIVE_CODING_AGENT = NativeCodingAgent(
-    key="antigravity",
-    display_name="Antigravity",
-    agent_name="antigravity-native-ui",
-    harness="antigravity-native",
-    wrapper_label=ANTIGRAVITY_NATIVE_WRAPPER_VALUE,
-    terminal_name="antigravity",
-)
-
 QWEN_NATIVE_CODING_AGENT = NativeCodingAgent(
     key="qwen",
     display_name="Qwen Code",
@@ -273,7 +263,7 @@ HERMES_NATIVE_CODING_AGENT = NativeCodingAgent(
 # constants in tests/test_harness_plugins.py). Claude also carries a bridge id
 # but resolves it through a runner helper with a server-side fallback, so it is
 # handled as a spawn-env special case rather than a plain label read.
-_BRIDGE_ID_LABEL_HARNESSES: frozenset[str] = frozenset({"codex", "opencode", "antigravity"})
+_BRIDGE_ID_LABEL_HARNESSES: frozenset[str] = frozenset({"codex", "opencode"})
 
 
 def _builtin_native_provider(key: str) -> NativeHarnessProvider:
@@ -319,7 +309,6 @@ _BUILTIN_NATIVE_PROVIDERS: tuple[NativeHarnessProvider, ...] = tuple(
         CURSOR_NATIVE_CODING_AGENT,
         KIRO_NATIVE_CODING_AGENT,
         GOOSE_NATIVE_CODING_AGENT,
-        ANTIGRAVITY_NATIVE_CODING_AGENT,
         QWEN_NATIVE_CODING_AGENT,
         KIMI_NATIVE_CODING_AGENT,
         HERMES_NATIVE_CODING_AGENT,
@@ -441,22 +430,6 @@ _BUILTIN_CAPABILITIES: dict[str, HarnessCapabilities] = {
         streaming=False,
         fork_history=_FH.NONE,
         shell_tool_name="shell",
-        shell_tool_prompt=_SHELL_PROMPT,
-        instruction_delivery=_ID.NOT_DELIVERED,
-        workspace_file_mentions=True,
-    ),
-    "antigravity-native": _C(
-        _IM.NATIVE_TUI,
-        _EL.NONE,
-        _RS.WARM_REATTACH,
-        _EF.GEMINI,
-        _MF.GEMINI,
-        _AU.OWN_AUTH,
-        subagents=False,
-        interrupt=True,
-        streaming=True,
-        fork_history=_FH.NONE,
-        shell_tool_name="run_command",
         shell_tool_prompt=_SHELL_PROMPT,
         instruction_delivery=_ID.NOT_DELIVERED,
         workspace_file_mentions=True,
@@ -690,6 +663,20 @@ _BUILTIN_CAPABILITIES: dict[str, HarnessCapabilities] = {
         streaming=True,
         instruction_delivery=_ID.FIRST_USER_PREFIX,
     ),
+    # The Antigravity CLI over its official ``agy acp`` server, run by the
+    # generic ACP wrap; agy signs in with its own login or a forwarded Gemini key.
+    "antigravity-native": _C(
+        _IM.ACP_SUBPROCESS,
+        _EL.SSE_PERMISSION,
+        _RS.COLD_ONLY,
+        _EF.NONE,
+        _MF.GEMINI,
+        _AU.OWN_AUTH,
+        subagents=False,
+        interrupt=True,
+        streaming=True,
+        instruction_delivery=_ID.FIRST_USER_PREFIX,
+    ),
     "goose": _C(
         _IM.ACP_SUBPROCESS,
         _EL.SSE_PERMISSION,
@@ -834,7 +821,7 @@ _BUILTIN_CONTRIBUTION = HarnessContribution(
         "devin-native": "omnigent.inner.devin_native_harness",
         "droid": "omnigent.inner.droid_harness",
         "antigravity": "omnigent.inner.antigravity_harness",
-        "antigravity-native": "omnigent.inner.antigravity_native_harness",
+        "antigravity-native": "omnigent.inner.acp_harness",
         "claude-native": "omnigent.inner.claude_native_harness",
         "claude-sdk": "omnigent.inner.claude_sdk_harness",
         "codex": "omnigent.inner.codex_harness",
@@ -890,8 +877,6 @@ _BUILTIN_CONTRIBUTION = HarnessContribution(
     },
     native_harnesses=frozenset(
         {
-            "agy-native",
-            "antigravity-native",
             "claude-native",
             "codex-native",
             "cursor-native",
@@ -900,8 +885,6 @@ _BUILTIN_CONTRIBUTION = HarnessContribution(
             "hermes-native",
             "kimi-native",
             "kiro-native",
-            "native-agy",
-            "native-antigravity",
             "native-claude",
             "native-codex",
             "native-cursor",
@@ -926,7 +909,6 @@ _BUILTIN_CONTRIBUTION = HarnessContribution(
         CURSOR_NATIVE_CODING_AGENT,
         KIRO_NATIVE_CODING_AGENT,
         GOOSE_NATIVE_CODING_AGENT,
-        ANTIGRAVITY_NATIVE_CODING_AGENT,
         QWEN_NATIVE_CODING_AGENT,
         KIMI_NATIVE_CODING_AGENT,
         HERMES_NATIVE_CODING_AGENT,
@@ -955,6 +937,7 @@ _BUILTIN_CONTRIBUTION = HarnessContribution(
     model_env_keys={
         "acp": "HARNESS_ACP_MODEL",
         "antigravity": "HARNESS_ANTIGRAVITY_MODEL",
+        "antigravity-native": "HARNESS_ACP_MODEL",
         "claude-sdk": "HARNESS_CLAUDE_SDK_MODEL",
         "codex": "HARNESS_CODEX_MODEL",
         "copilot": "HARNESS_COPILOT_MODEL",
@@ -984,6 +967,7 @@ _BUILTIN_CONTRIBUTION = HarnessContribution(
     },
     harness_labels={
         "antigravity": "Antigravity",
+        "antigravity-native": "Antigravity CLI",
         "claude-sdk": "Claude SDK",
         "codex": "Codex",
         "copilot": "Copilot",
@@ -999,6 +983,7 @@ _BUILTIN_CONTRIBUTION = HarnessContribution(
     },
     capabilities=_BUILTIN_CAPABILITIES,
     spawn_env_builders={
+        "antigravity-native": "omnigent.harnesses.antigravity_native.spawn_env:build_spawn_env",
         "droid": "omnigent.inner.droid_spawn_env:build_spawn_env",
     },
 )

@@ -21,7 +21,7 @@ describe("nativePermissionOptions", () => {
       "default",
     ],
     ["cursor-native", ["default", "auto-review", "plan", "ask", "yolo"], "default"],
-    ["antigravity-native", ["default", "skip"], "default"],
+    ["antigravity-native", [], null],
     ["devin-native", ["normal", "accept-edits", "smart", "dangerous"], "normal"],
     ["unknown-harness", [], null],
     [null, [], null],
@@ -50,7 +50,6 @@ describe("permissionModeConcept", () => {
 
   it("supports native harness aliases", () => {
     expect(permissionModeConcept("native-codex", "read-only")).toBe("read-only");
-    expect(permissionModeConcept("native-agy", "skip")).toBe("full-access");
   });
 
   it("canonicalizes reversed native harness aliases", () => {

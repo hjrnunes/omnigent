@@ -947,7 +947,6 @@ function* processEvent(state: ReducerState, event: StreamEvent): Generator<AnyBl
         permissionDirectories: event.permissionDirectories,
         rememberScope: event.rememberScope,
         codexPersistModes: event.codexPersistModes,
-        agyPermission: event.agyPermission,
       } satisfies ElicitationBlock;
       return;
     }

@@ -245,7 +245,6 @@ _EXPECTED_BUILTIN_AGENT_IDS = {
     "cursor-native-ui": "a5fac3a24c1961af2dbb1cafe0a81425",
     "kiro-native-ui": "cc8fef6623a8792be9c039cf2673ce93",
     "goose-native-ui": "93dd98c4a79bd26a1dd5dc592ee38afb",
-    "antigravity-native-ui": "db097e89797b66fb7e30699813ae09d2",
     "qwen-native-ui": "2cffe181a2fc6cf417a49e1cf8b28d77",
     "kimi-native-ui": "9e7d109e7da66e8b5ed4ec3ecb54cef1",
     "hermes-native-ui": "32113910cf31fcc63dc96bbde428b97c",

@@ -243,7 +243,6 @@ function host(overrides: Partial<Host> = {}): Host {
 function agent(overrides: Partial<AvailableAgent> = {}): AvailableAgent {
   const name = overrides.name ?? "hello_world";
   const harnessByName: Record<string, string> = {
-    "antigravity-native-ui": "antigravity-native",
     "claude-native-ui": "claude-native",
     "codex-native-ui": "codex-native",
     "cursor-native-ui": "cursor-native",
@@ -1966,38 +1965,6 @@ describe("NewChatLandingScreen create flow", () => {
     });
   });
 
-  it("attaches terminal-wrapper labels when the antigravity-native agent is chosen", async () => {
-    setAgents([
-      agent({ id: "ag_agy", name: "antigravity-native-ui", display_name: "Antigravity" }),
-    ]);
-    vi.mocked(authenticatedFetch).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ id: "conv_agy" }),
-    } as unknown as Response);
-
-    renderLanding();
-    await waitForWorkspaceSeed();
-    typeMessage("do the thing");
-    fireEvent.click(screen.getByTestId("new-chat-landing-submit"));
-
-    await waitFor(() => expect(authenticatedFetch).toHaveBeenCalledTimes(1));
-
-    const [, init] = vi.mocked(authenticatedFetch).mock.calls[0] as [string, RequestInit];
-    const body = JSON.parse(init.body as string);
-    // antigravity-native opens terminal-first too; the wrapper value is the
-    // agent name (unlike claude, whose wrapper is "claude-code-native-ui").
-    // The runner/server key off exactly this value to boot the agy terminal.
-    expect(body.labels).toEqual({
-      "omnigent.ui": "terminal",
-      "omnigent.wrapper": "antigravity-native-ui",
-      "omnigent.client_create_token": expect.stringMatching(/^[0-9a-f]{32}$/),
-      ...composerContextToLabels({
-        workingDirectory: { kind: "selected", path: SEEDED_WORKSPACE },
-        worktree: { kind: "none" },
-      }),
-    });
-  });
-
   it("posts --permission-mode <mode> when a non-default mode is picked for claude-native", async () => {
     setAgents([agent({ id: "ag_native", name: "claude-native-ui", display_name: "Claude Code" })]);
     vi.mocked(authenticatedFetch).mockResolvedValueOnce({
@@ -2068,13 +2035,6 @@ describe("NewChatLandingScreen create flow", () => {
       displayName: "Cursor",
       mode: "plan",
       expectedArgs: ["--mode", "plan"],
-    },
-    {
-      harness: "antigravity-native",
-      agentName: "antigravity-native-ui",
-      displayName: "Antigravity",
-      mode: "skip",
-      expectedArgs: ["--dangerously-skip-permissions"],
     },
   ])("seeds the last launched mode for $harness", async (testCase) => {
     localStorage.setItem(
@@ -2283,35 +2243,6 @@ describe("NewChatLandingScreen create flow", () => {
     expect(body.terminal_launch_args).toBeUndefined();
   });
 
-  it("posts --dangerously-skip-permissions when the bypass is picked for antigravity-native", async () => {
-    setAgents([
-      agent({ id: "ag_agy", name: "antigravity-native-ui", display_name: "Antigravity" }),
-    ]);
-    vi.mocked(authenticatedFetch).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ id: "conv_agy" }),
-    } as unknown as Response);
-
-    renderLanding();
-    await waitForWorkspaceSeed();
-    pickPermissionOption("skip");
-    typeMessage("go");
-    fireEvent.click(screen.getByTestId("new-chat-landing-submit"));
-
-    await waitFor(() => expect(authenticatedFetch).toHaveBeenCalledTimes(1));
-    const [, init] = vi.mocked(authenticatedFetch).mock.calls[0] as [string, RequestInit];
-    const body = JSON.parse(init.body as string);
-    // agy's ONLY pre-emptive control, as a bare single token. Claude's
-    // `["--permission-mode", ...]` pair would be rejected by agy, which has no
-    // such flag — so assert the exact spelling, not merely "some args".
-    expect(body.terminal_launch_args).toEqual(["--dangerously-skip-permissions"]);
-    expect(
-      JSON.parse(localStorage.getItem("omnigent:last-mode-by-harness") ?? "{}")[
-        "antigravity-native"
-      ]?.mode,
-    ).toBe("skip");
-  });
-
   it("remembers the launched execution mode for cursor-native", async () => {
     setAgents([agent({ id: "ag_cursor", name: "cursor-native-ui", display_name: "Cursor" })]);
     vi.mocked(authenticatedFetch).mockResolvedValueOnce({
@@ -2332,47 +2263,6 @@ describe("NewChatLandingScreen create flow", () => {
       "cursor-native"
     ];
     expect(stored?.mode).toBe("plan");
-  });
-
-  it("omits terminal_launch_args when antigravity-native permissions are left at default", async () => {
-    setAgents([
-      agent({ id: "ag_agy", name: "antigravity-native-ui", display_name: "Antigravity" }),
-    ]);
-    vi.mocked(authenticatedFetch).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ id: "conv_agy" }),
-    } as unknown as Response);
-
-    renderLanding();
-    await waitForWorkspaceSeed();
-    typeMessage("go");
-    fireEvent.click(screen.getByTestId("new-chat-landing-submit"));
-
-    await waitFor(() => expect(authenticatedFetch).toHaveBeenCalledTimes(1));
-    const [, init] = vi.mocked(authenticatedFetch).mock.calls[0] as [string, RequestInit];
-    const body = JSON.parse(init.body as string);
-    // Anchor so the absence check is not vacuous against a malformed body.
-    expect(body.labels?.["omnigent.wrapper"]).toBe("antigravity-native-ui");
-    // Untouched → agy keeps its own request-review prompt.
-    expect(body.terminal_launch_args).toBeUndefined();
-  });
-
-  it("shows a danger banner while the antigravity-native bypass is selected", async () => {
-    setAgents([
-      agent({ id: "ag_agy", name: "antigravity-native-ui", display_name: "Antigravity" }),
-    ]);
-    renderLanding();
-    await waitForWorkspaceSeed();
-    // agy exposes no firing pre-tool hook, so Omnigent cannot re-gate tools
-    // once this is armed — the banner is the only guardrail the user gets.
-    expect(screen.queryByTestId("new-chat-landing-agy-skip-banner")).toBeNull();
-    pickPermissionOption("skip");
-    expect(screen.getByTestId("new-chat-landing-agy-skip-banner")).toHaveAttribute("role", "alert");
-    expect(screen.getByTestId("new-chat-landing-agy-skip-banner")).toHaveTextContent(
-      "all tool permission prompts disabled",
-    );
-    pickPermissionOption("default");
-    expect(screen.queryByTestId("new-chat-landing-agy-skip-banner")).toBeNull();
   });
 
   it("omits model + effort on create when the picker is untouched for claude-native", async () => {

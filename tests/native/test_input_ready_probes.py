@@ -12,7 +12,6 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.antigravity_native import bridge as antigravity_bridge
 from omnigent.harnesses.cursor_native import bridge as cursor_bridge
 from omnigent.harnesses.devin_native import bridge as devin_bridge
 from omnigent.harnesses.goose_native import bridge as goose_bridge
@@ -55,12 +54,6 @@ def _terminal(tmp_path: Path, pane: str | None = None) -> TerminalInstance:
             "Starting Devin…",
             f"Devin\n> {devin_bridge._DEVIN_IDLE_PLACEHOLDER}",
             id="devin",
-        ),
-        pytest.param(
-            antigravity_bridge.native_input_ready,
-            "Antigravity\nverifying your account eligibility",
-            "Antigravity\n>\n? for shortcuts",
-            id="antigravity",
         ),
         pytest.param(
             kimi_bridge.native_input_ready,

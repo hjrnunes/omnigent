@@ -284,7 +284,6 @@ async def test_shared_editor_cannot_edit_mcp_servers(auth_client: httpx.AsyncCli
     [
         "permission-request",
         "codex-elicitation-request",
-        "antigravity-elicitation-request",
         "cursor-permission-request",
         "native-permission-request",
     ],

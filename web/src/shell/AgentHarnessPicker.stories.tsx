@@ -70,12 +70,6 @@ const pi = agent({
 });
 const extraHarnesses = [
   agent({ id: "agent-kiro", name: "kiro-native-ui", display_name: "Kiro", harness: "kiro-native" }),
-  agent({
-    id: "agent-antigravity",
-    name: "antigravity-native-ui",
-    display_name: "Antigravity",
-    harness: "antigravity-native",
-  }),
   agent({ id: "agent-kimi", name: "kimi-native-ui", display_name: "Kimi", harness: "kimi-native" }),
 ];
 const otherHarnesses = [claude, codex, cursor, openCode, pi];
@@ -106,7 +100,6 @@ const readyHost: Host = {
     "opencode-native": true,
     "pi-native": true,
     "kiro-native": true,
-    "antigravity-native": true,
     "kimi-native": true,
   },
 };

@@ -67,9 +67,6 @@ import {
   claudePermissionModeFromSession,
 } from "@/lib/claudePermissionMode";
 import {
-  AGY_NATIVE_DEFAULT_SKIP_MODE,
-  AGY_NATIVE_SKIP_MODES,
-  AGY_NATIVE_SKIP_VALUE,
   CODEX_NATIVE_APPROVAL_MODES,
   CODEX_NATIVE_BYPASS_APPROVAL_OPTION,
   CODEX_NATIVE_BYPASS_APPROVAL_VALUE,
@@ -263,7 +260,7 @@ export interface ForkRunConfigValue {
 /**
  * Model / effort / permission-mode pickers for a fork, mirroring the
  * new-session dialog's harness-config rows. Only rendered for a NATIVE target
- * harness (Claude Code / Codex / Pi / Cursor / Antigravity) — SDK and non-coding
+ * harness (Claude Code / Codex / Pi / Cursor) — SDK and non-coding
  * targets have no per-session run knobs the fork can express.
  *
  * Seeding mirrors the two backend carry rules so the displayed value always
@@ -326,7 +323,6 @@ export function ForkRunConfig({
   const hasPermission = nativeAgentHasCapability(targetAgent, "permissionMode");
   const hasApproval = nativeAgentHasCapability(targetAgent, "approvalMode");
   const hasCursor = nativeAgentHasCapability(targetAgent, "cursorMode");
-  const hasAgySkip = nativeAgentHasCapability(targetAgent, "skipPermissions");
   const hasModelPicker = nativeAgentHasCapability(targetAgent, "modelPicker");
   // Codex resolves its own catalog, so it gets a model row even though it lacks
   // the modelPicker capability (mirrors the new-session dialog).
@@ -423,14 +419,8 @@ export function ForkRunConfig({
       ? CODEX_NATIVE_APPROVAL_MODES
       : hasCursor
         ? CURSOR_NATIVE_EXEC_MODES
-        : hasAgySkip
-          ? AGY_NATIVE_SKIP_MODES
-          : [];
-    const dflt = hasApproval
-      ? CODEX_NATIVE_DEFAULT_APPROVAL_MODE
-      : hasCursor
-        ? CURSOR_NATIVE_DEFAULT_EXEC_MODE
-        : AGY_NATIVE_DEFAULT_SKIP_MODE;
+        : [];
+    const dflt = hasApproval ? CODEX_NATIVE_DEFAULT_APPROVAL_MODE : CURSOR_NATIVE_DEFAULT_EXEC_MODE;
     // Codex bypass rides a LABEL, not launch args, so match it first: a
     // same-agent fork of a bypass-armed codex source seeds the bypass option.
     // (The source label is still dropped server-side; re-selecting here is the
@@ -448,7 +438,7 @@ export function ForkRunConfig({
       .sort((a, b) => b.args.length - a.args.length)
       .find((m) => m.args.length > 0 && m.args.every((arg) => source.includes(arg)));
     return match?.value ?? dflt;
-  }, [remembered, isCodex, sameAgentAsSource, sourceSession, hasApproval, hasCursor, hasAgySkip]);
+  }, [remembered, isCodex, sameAgentAsSource, sourceSession, hasApproval, hasCursor]);
 
   const [effort, setEffort] = useState(seededEffort);
   const selectedEffort = effortOptions.some((option) => option.value === effort)
@@ -549,8 +539,6 @@ export function ForkRunConfig({
       }
     } else if (hasCursor && (touched.mode || reportAll)) {
       value.terminalLaunchArgs = CURSOR_NATIVE_EXEC_MODES.find((m) => m.value === mode)?.args ?? [];
-    } else if (hasAgySkip && (touched.mode || reportAll)) {
-      value.terminalLaunchArgs = AGY_NATIVE_SKIP_MODES.find((m) => m.value === mode)?.args ?? [];
     }
     onChange(value);
   }, [
@@ -559,7 +547,6 @@ export function ForkRunConfig({
     hasPermission,
     hasApproval,
     hasCursor,
-    hasAgySkip,
     isCodex,
     model,
     selectedEffort,
@@ -570,10 +557,7 @@ export function ForkRunConfig({
     onChange,
   ]);
 
-  if (
-    targetHarness === null ||
-    (!showModel && !hasPermission && !hasApproval && !hasCursor && !hasAgySkip)
-  ) {
+  if (targetHarness === null || (!showModel && !hasPermission && !hasApproval && !hasCursor)) {
     return null;
   }
 
@@ -699,36 +683,6 @@ export function ForkRunConfig({
             componentId="fork_session.config.cursor_mode"
           />
         </ForkConfigRow>
-      )}
-
-      {hasAgySkip && (
-        <>
-          <ForkConfigRow label="Permissions">
-            <DescribedSelect
-              value={mode}
-              onValueChange={changeMode}
-              options={AGY_NATIVE_SKIP_MODES}
-              testId="fork-session-config-agy-skip"
-              ariaLabel="Permissions"
-              triggerClassName="text-sm"
-              contentClassName={FORK_SELECT_ITEM_SM}
-              componentId="fork_session.config.permission"
-            />
-          </ForkConfigRow>
-          {mode === AGY_NATIVE_SKIP_VALUE && (
-            <div
-              role="alert"
-              data-testid="fork-session-agy-skip-banner"
-              className="flex items-start gap-1.5 rounded-md border border-destructive bg-destructive/10 px-2 py-1.5 text-xs font-medium leading-relaxed text-destructive"
-            >
-              <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
-              <span>
-                Danger: this session runs Antigravity with all tool permission prompts disabled. It
-                can edit any file and run any command without asking.
-              </span>
-            </div>
-          )}
-        </>
       )}
     </div>
   );

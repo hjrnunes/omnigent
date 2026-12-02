@@ -70,7 +70,7 @@
   "tests/server/integration/test_runner_tunnel_route.py": 1,
   "tests/server/integration/test_session_host_launch.py": 1,
   "tests/server/integration/test_sessions_child_sessions.py": 1,
-  "tests/server/integration/test_sessions_permission_request_hook.py": 24,
+  "tests/server/integration/test_sessions_permission_request_hook.py": 20,
   "tests/server/routes/test_host_reconnect_wait.py": 1,
   "tests/server/test_background_session_titles.py": 1,
   "tests/terminals/test_control_bridge.py": 6,

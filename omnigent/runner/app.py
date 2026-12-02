@@ -134,7 +134,6 @@ from omnigent.runner.native import (
     NativeLaunchContext,
     PreLaunchResult,
     ResolvedSpec,
-    _antigravity_native_terminal_arrives_via_transfer,
     _auto_create_repl_terminal,
     _cancel_auto_forwarder_task,
     _claude_native_bridge_id_for_session,
@@ -155,7 +154,6 @@ from omnigent.runner.native import (
     _resolved_workdir_for_spec,
     _rewrap_like,
     _session_labels_for_runner_spawn,
-    _session_payload_for_host_spawn_check,
     _unwrap_resolved_spec,
 )
 from omnigent.runner.native import orchestration as _native_runtime
@@ -371,7 +369,6 @@ def _native_builder(name: str) -> _NativeBuilderCall:
 
 
 for _builder_name in (
-    "_auto_create_antigravity_terminal",
     "_auto_create_claude_terminal",
     "_auto_create_codex_terminal",
     "_auto_create_cursor_terminal",
@@ -1585,9 +1582,7 @@ def create_runner_app(
     _kimi_terminal_ensure_locks: dict[str, asyncio.Lock] = {}
     _hermes_terminal_ensure_locks: dict[str, asyncio.Lock] = {}
     _claude_terminal_ensure_locks: dict[str, asyncio.Lock] = {}
-    _antigravity_terminal_ensure_locks: dict[str, asyncio.Lock] = {}
     _devin_terminal_ensure_locks: dict[str, asyncio.Lock] = {}
-    app.state.antigravity_terminal_ensure_locks = _antigravity_terminal_ensure_locks
     # Keyed by native agent key, which is also the pane's terminal name. Launch
     # and ensure paths take a session's lock here; so does the idle pane reaper.
     _native_terminal_ensure_locks = _require_full_native_lock_coverage(
@@ -1597,7 +1592,6 @@ def create_runner_app(
             "pi": _pi_terminal_ensure_locks,
             "cursor": _cursor_terminal_ensure_locks,
             "kiro": _kiro_terminal_ensure_locks,
-            "antigravity": _antigravity_terminal_ensure_locks,
             "opencode": _opencode_terminal_ensure_locks,
             "goose": _goose_terminal_ensure_locks,
             "hermes": _hermes_terminal_ensure_locks,
@@ -2485,7 +2479,7 @@ def create_runner_app(
         # A claude /exit or /quit prints this banner and exits 0. Printing it
         # can flip the idle memo back to "running" before pane death, so treat
         # a banner exit as a clean stop rather than a failure.
-        if (event.terminal_name in ("qwen", "antigravity") and event.session_key == "main") or (
+        if (event.terminal_name == "qwen" and event.session_key == "main") or (
             event.exit_status == 0
             and event.terminal_name == "claude"
             and event.last_output is not None
@@ -3376,9 +3370,9 @@ def create_runner_app(
             # Each native harness contributes only its launch parameters here;
             # a single _launch_native_terminal call at the end runs them. The
             # 8 uniform harnesses differ only in their lock dict and whether
-            # they pass an agent-spec resolver; the 3 special harnesses
-            # (claude/codex/antigravity) add a pre_launch check and, for
-            # claude/codex, a build_context enrichment. All wire the comment
+            # they pass an agent-spec resolver; the 2 special harnesses
+            # (claude/codex) add a pre_launch check and a build_context
+            # enrichment. All wire the comment
             # relay (pi/opencode route their policy hook through it).
             _launch_locks = _native_terminal_ensure_locks[_native_agent.key]
             _launch_ctx = NativeLaunchContext(
@@ -3549,37 +3543,6 @@ def create_runner_app(
 
                 _launch_pre = _codex_pre_launch
                 _launch_build = _codex_build_context
-
-            elif harness_name == "antigravity-native":
-
-                async def _antigravity_pre_launch(has_terminal: bool) -> PreLaunchResult:
-                    needs = (
-                        await _session_payload_for_host_spawn_check(server_client, session_id)
-                    ) is not None
-                    if not has_terminal:
-                        inbound = await _antigravity_native_terminal_arrives_via_transfer(
-                            server_client=server_client,
-                            session_id=session_id,
-                            resource_registry=resource_registry,
-                        )
-                        _logger.info(
-                            "Antigravity terminal transfer-inbound check: session=%s "
-                            "terminal_inbound=%s",
-                            session_id,
-                            inbound,
-                            extra={"session_id": session_id},
-                        )
-                        if inbound:
-                            return PreLaunchResult(skip=True)
-                    if not needs:
-                        _logger.info(
-                            "Skipping antigravity terminal auto-create for %s; session "
-                            "snapshot was not available.",
-                            session_id,
-                        )
-                    return PreLaunchResult(needs_terminal=needs)
-
-                _launch_pre = _antigravity_pre_launch
 
             elif harness_name == "pi-native":
                 # pi resolves its spec unwrapped — a resolution error surfaces as
@@ -4118,7 +4081,6 @@ def create_runner_app(
         _pi_terminal_ensure_locks.pop(session_id, None)
         _cursor_terminal_ensure_locks.pop(session_id, None)
         _kiro_terminal_ensure_locks.pop(session_id, None)
-        _antigravity_terminal_ensure_locks.pop(session_id, None)
         _goose_terminal_ensure_locks.pop(session_id, None)
         _qwen_terminal_ensure_locks.pop(session_id, None)
         _kimi_terminal_ensure_locks.pop(session_id, None)
@@ -4315,7 +4277,7 @@ def create_runner_app(
             "hermes-native",
         }:
             return
-        if status == "idle" and harness in {"codex-native", "antigravity-native"}:
+        if status == "idle" and harness == "codex-native":
             return
         event: _JsonObject = {"type": "session.status", "status": status}
         if error is not None:
@@ -6523,25 +6485,6 @@ def create_runner_app(
             write_mcp_bridge_config(codex_bdir)
             await _ensure_comment_relay_started(
                 conv, explicit_bridge_dir=codex_bdir, await_notify=False
-            )
-        elif harness_name == "antigravity-native":
-            from omnigent.harnesses.antigravity_native.bridge import (
-                ANTIGRAVITY_NATIVE_BRIDGE_ID_LABEL_KEY,
-                write_mcp_bridge_config,
-            )
-            from omnigent.harnesses.antigravity_native.bridge import (
-                bridge_dir_for_bridge_id as antigravity_bridge_dir_for_id,
-            )
-
-            antigravity_labels = await _session_labels_for_runner_spawn(
-                server_client=server_client,
-                session_id=conv,
-            )
-            antigravity_bid = antigravity_labels.get(ANTIGRAVITY_NATIVE_BRIDGE_ID_LABEL_KEY)
-            antigravity_bdir = antigravity_bridge_dir_for_id(antigravity_bid or conv)
-            write_mcp_bridge_config(antigravity_bdir)
-            await _ensure_comment_relay_started(
-                conv, explicit_bridge_dir=antigravity_bdir, await_notify=False
             )
         elif harness_name == "hermes":
             from omnigent.harnesses.hermes_native.bridge import (
@@ -8903,7 +8846,6 @@ def create_runner_app(
 
     _resource_routes = register_resource_routes(
         app,
-        _antigravity_terminal_ensure_locks=_antigravity_terminal_ensure_locks,
         _claude_terminal_ensure_locks=_claude_terminal_ensure_locks,
         _codex_terminal_ensure_locks=_codex_terminal_ensure_locks,
         _cursor_terminal_ensure_locks=_cursor_terminal_ensure_locks,
@@ -9207,7 +9149,6 @@ def create_runner_app(
         _pi_terminal_ensure_locks.pop(session_id, None)
         _cursor_terminal_ensure_locks.pop(session_id, None)
         _kiro_terminal_ensure_locks.pop(session_id, None)
-        _antigravity_terminal_ensure_locks.pop(session_id, None)
         _goose_terminal_ensure_locks.pop(session_id, None)
         _qwen_terminal_ensure_locks.pop(session_id, None)
         _kimi_terminal_ensure_locks.pop(session_id, None)
@@ -9238,7 +9179,6 @@ def create_runner_app(
         _pi_terminal_ensure_locks.pop(session_id, None)
         _cursor_terminal_ensure_locks.pop(session_id, None)
         _kiro_terminal_ensure_locks.pop(session_id, None)
-        _antigravity_terminal_ensure_locks.pop(session_id, None)
         _goose_terminal_ensure_locks.pop(session_id, None)
         _qwen_terminal_ensure_locks.pop(session_id, None)
         _kimi_terminal_ensure_locks.pop(session_id, None)

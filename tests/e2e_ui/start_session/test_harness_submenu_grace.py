@@ -22,7 +22,7 @@ def test_harness_submenu_keeps_diagonal_path_open(seeded_session: tuple[str, str
 
 async def _drive_diagonal_path(base_url: str, session_id: str) -> None:
     agents = json.loads(_agents_body())["data"] + json.loads(_bundle_agents_body())["data"]
-    for name in ("opencode", "pi", "antigravity", "kiro", "qwen", "goose", "kimi", "hermes"):
+    for name in ("opencode", "pi", "kiro", "qwen", "goose", "kimi", "hermes"):
         agents.append(
             {
                 "id": f"ag_{name}_grace",

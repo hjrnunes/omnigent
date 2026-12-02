@@ -41,8 +41,6 @@ export const CODEX_NATIVE_SUBAGENT_WRAPPER = "codex-native-ui-subagent";
 export const CODEX_NATIVE_NICKNAME_LABEL_KEY = "omnigent.codex_native.agent_nickname";
 /** Wrapper stamped on a child row that tracks an OpenCode sub-agent. */
 export const OPENCODE_NATIVE_SUBAGENT_WRAPPER = "opencode-native-ui-subagent";
-/** Wrapper stamped on a child row that tracks an Antigravity sub-agent. */
-export const ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER = "antigravity-native-ui-subagent";
 
 /**
  * Human-readable label for a Codex sub-agent session (including `/side` forks).
@@ -71,7 +69,6 @@ export type NativeCodingAgentIconKind =
   | "kiro"
   | "goose"
   | "qwen"
-  | "antigravity"
   | "kimi"
   | "hermes"
   | "devin";
@@ -79,7 +76,6 @@ export type NativeCodingAgentCapability =
   | "permissionMode"
   | "approvalMode"
   | "cursorMode"
-  | "skipPermissions"
   | "modelPicker"
   | "devinMode"
   | "devinPermission";
@@ -162,7 +158,7 @@ export const NATIVE_CODING_AGENTS = [
     //     (_PERMISSION_MODE_HARNESS in routes/_session_create_validation.py).
     //     `devinPermission` instead carries Devin's own four rungs
     //     (auto/accept-edits/smart/dangerous) as `terminal_launch_args`, the
-    //     same channel cursor/agy/codex modes use, so no gated field is sent.
+    //     same channel cursor/codex modes use, so no gated field is sent.
     //   * `modelPicker` would render pi's model list.
     key: "devin",
     agentName: "devin-native-ui",
@@ -207,25 +203,6 @@ export const NATIVE_CODING_AGENTS = [
     displayName: "Kiro",
     iconKind: "kiro",
     sortRank: 50,
-  },
-  {
-    // Antigravity's native CLI (Gemini-family). Mirrors the server's
-    // canonical `antigravity-native` harness and the `antigravity-native-ui`
-    // wrapper the runner keys off to boot the terminal. Added ALONGSIDE the
-    // upstream in-process `antigravity` SDK harness (see BRAIN_HARNESS_LABELS
-    // in agentLabels.ts) — they are distinct rows.
-    key: "antigravity",
-    agentName: "antigravity-native-ui",
-    harness: "antigravity-native",
-    wrapperLabel: "antigravity-native-ui",
-    subagentWrapperLabel: "antigravity-native-ui-subagent",
-    displayName: "Antigravity",
-    iconKind: "antigravity",
-    sortRank: 45,
-    // agy's only pre-emptive control is the all-or-nothing
-    // `--dangerously-skip-permissions`, so it gets a two-value toggle rather
-    // than Claude's graded permissionMode selector.
-    capabilities: ["skipPermissions"],
   },
   {
     key: "goose",
@@ -299,19 +276,12 @@ const HARNESS_ALIASES: Record<string, string> = {
   "native-pi": "pi-native",
   "native-cursor": "cursor-native",
   "native-kiro": "kiro-native",
-  "native-antigravity": "antigravity-native",
-  "agy-native": "antigravity-native",
-  "native-agy": "antigravity-native",
   "native-goose": "goose-native",
   "native-qwen": "qwen-native",
   "native-kimi": "kimi-native",
   "native-hermes": "hermes-native",
   "native-opencode": "opencode-native",
 };
-
-// Vendors whose elicitation wire prefix differs from their registry `key`:
-// Antigravity's bridge stamps `agy_native_*`.
-const POLICY_NAME_VENDORS: Record<string, string> = { antigravity: "agy" };
 
 // Stamped by the generic native-permission hook when the posting bridge sends
 // no name of its own — native provenance with no vendor attached.
@@ -320,15 +290,12 @@ const VENDORLESS_NATIVE_POLICY_NAME = "native_permission";
 // `<vendor>_native_` → spec, derived from the registry so a new vendor row is
 // covered without editing a second list. Mirrors the ids the server bridges
 // stamp: `omnigent/server/routes/sessions/routes_hooks.py` (Claude, Cursor,
-// generic), `routes/_codex_elicitation.py`, `routes/_antigravity_elicitation.py`,
+// generic), `routes/_codex_elicitation.py`,
 // and the per-vendor `omnigent/<vendor>_native_permissions.py` hooks.
 // `<vendor>_native_` is reserved for those bridges: a user-authored policy in
 // that shape reads as provenance and loses its own name in the UI.
 const NATIVE_POLICY_PREFIXES: readonly (readonly [string, NativeCodingAgentSpec])[] =
-  NATIVE_CODING_AGENTS.map((agent) => [
-    `${POLICY_NAME_VENDORS[agent.key] ?? agent.key}_native_`,
-    agent,
-  ]);
+  NATIVE_CODING_AGENTS.map((agent) => [`${agent.key}_native_`, agent]);
 
 /**
  * Resolve the vendor behind an elicitation's synthetic ``policy_name``.
@@ -385,7 +352,7 @@ export function nativeCodingAgentForAgentName(
 export function nativePolicyNameForAgentName(name: string | null | undefined): string {
   const spec = nativeCodingAgentForAgentName(name);
   if (spec === undefined) return "";
-  return `${POLICY_NAME_VENDORS[spec.key] ?? spec.key}_native_permission`;
+  return `${spec.key}_native_permission`;
 }
 
 export function nativeCodingAgentForHarness(

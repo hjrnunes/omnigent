@@ -1066,15 +1066,8 @@ def _agy_skill_dirs(ctx: SkillSourceContext) -> list[tuple[Path, str | None]]:
     ``agy plugin list``) and the ``skills/`` tree stays on disk. The manifest is
     therefore NOT a usable enabled-signal; the manifest file's name is.
 
-    :param ctx: Session discovery context. ``home`` is the real user home, which
-        is truthful for every source above even though agy runs under a
-        bridge-owned ``--gemini_dir``: the plugin, Global and Shared trees are
-        linked back to the real home by ``_seed_isolated_agy_plugins`` /
-        ``_seed_isolated_agy_skills``; the workspace tree is not under the Gemini
-        dir at all; and agy recreates its builtins in whatever Gemini dir it is
-        launched with. Anything listed here therefore resolves in-session — a
-        menu entry agy could not expand would just fail, since a native session
-        sends ``/name`` to the CLI as plaintext.
+    :param ctx: Session discovery context. ``home`` is the real user home,
+        which is the Gemini dir a subscription ``agy acp`` launch reads.
     :returns: ``(directory, namespace)`` pairs; ``namespace`` is ``None`` for
         every source except plugins.
     """
@@ -1121,11 +1114,8 @@ def antigravity_host_skills(ctx: SkillSourceContext) -> list[SkillSpec]:
     The menu lists what this agent actually has, matching codex/cursor.
 
     Honors ``skills_filter`` (``"none"`` hermetic, ``"all"`` everything, a list
-    selecting by the surfaced name). Names match what agy's TUI accepts —
-    ``<plugin>:<skill>`` for plugin skills, bare elsewhere — because a native
-    session's ``/name`` is sent to the vendor CLI as plaintext for it to expand
-    (there is no server-side resolve+inject on this path), so a label agy does
-    not recognise would simply fail.
+    selecting by the surfaced name). Names match what agy itself accepts —
+    ``<plugin>:<skill>`` for plugin skills, bare elsewhere.
 
     :param ctx: Session discovery context.
     :returns: Parsed skills; unparseable ones are skipped (best-effort).

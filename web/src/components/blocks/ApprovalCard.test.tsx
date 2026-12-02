@@ -204,7 +204,6 @@ describe("ApprovalCard — binary approve/reject", () => {
     for (const [policyName, displayName] of [
       ["kiro_native_permission", "Kiro"],
       ["qwen_native_permission", "Qwen Code"],
-      ["agy_native_permission", "Antigravity"],
     ]) {
       render(
         <ApprovalCard
@@ -811,94 +810,6 @@ describe("ApprovalCard — Codex MCP persistence choices", () => {
   });
 });
 
-describe("ApprovalCard — Antigravity permission prompt details", () => {
-  const baseProps = {
-    elicitationId: "elic_agy_perm",
-    message: "Antigravity wants to run: pwd",
-    phase: "agy_permission",
-    policyName: "agy_native_permission",
-    contentPreview: "",
-    requestedSchema: {},
-  } as const;
-
-  it("shows the action description and both persist choices when advertised", () => {
-    const submitSpy = vi.fn();
-    render(
-      <ApprovalCard
-        {...baseProps}
-        status="pending"
-        response={null}
-        agyPermission={{ actionDescription: "Running pwd command", alwaysAllowPattern: "pwd" }}
-        onSubmit={submitSpy}
-      />,
-    );
-
-    expect(screen.getByText("Running pwd command")).toBeDefined();
-    const sessionAllow = screen.getByRole("button", {
-      name: "Allow commands starting with pwd for this session",
-    });
-    expect(sessionAllow.getAttribute("title")).toBe(
-      "Ask Antigravity to allow commands starting with “pwd” for this conversation",
-    );
-    fireEvent.click(sessionAllow);
-    expect(submitSpy).toHaveBeenCalledWith("elic_agy_perm", "accept", undefined, {
-      persist: "session",
-    });
-    const alwaysAllow = screen.getByRole("button", {
-      name: "Always allow commands starting with pwd",
-    });
-    expect(alwaysAllow.getAttribute("title")).toBe(
-      "Ask Antigravity to save a rule allowing commands starting with “pwd” for this Omnigent session",
-    );
-    fireEvent.click(alwaysAllow);
-    expect(submitSpy).toHaveBeenCalledWith("elic_agy_perm", "accept", undefined, {
-      persist: "always",
-    });
-  });
-
-  it("offers no persist choice when agy's prompt advertises none", () => {
-    render(
-      <ApprovalCard
-        {...baseProps}
-        status="pending"
-        response={null}
-        agyPermission={{ actionDescription: "Running pwd command", alwaysAllowPattern: null }}
-        onSubmit={vi.fn()}
-      />,
-    );
-
-    expect(screen.queryByTestId("approval-card-agy-session-allow")).toBeNull();
-    expect(screen.queryByTestId("approval-card-agy-always-allow")).toBeNull();
-    expect(screen.getByRole("button", { name: /^approve$/i })).toBeDefined();
-  });
-
-  it("records an always-allow request without claiming it was saved", () => {
-    render(
-      <ApprovalCard
-        {...baseProps}
-        status="responded"
-        response={{ action: "accept", _meta: { persist: "always" } }}
-        agyPermission={{ actionDescription: "Running pwd command", alwaysAllowPattern: "pwd" }}
-      />,
-    );
-
-    expect(screen.getByText("Always allow requested")).toBeDefined();
-  });
-
-  it("records a session allow request without claiming it was saved", () => {
-    render(
-      <ApprovalCard
-        {...baseProps}
-        status="responded"
-        response={{ action: "accept", _meta: { persist: "session" } }}
-        agyPermission={{ actionDescription: "Running pwd command", alwaysAllowPattern: "pwd" }}
-      />,
-    );
-
-    expect(screen.getByText("Session allow requested")).toBeDefined();
-  });
-});
-
 describe("ApprovalCard — multi-choice options", () => {
   beforeEach(() => {
     useChatStore.setState({
@@ -1226,37 +1137,6 @@ describe("ApprovalCard — AskUserQuestion form (parsed from content_preview)", 
     expect(screen.queryByText("Claude has questions")).toBeNull();
   });
 
-  it("labels Antigravity structured input prompts as Antigravity prompts", () => {
-    // Antigravity (agy) reuses the same AskUserQuestion renderer via the
-    // ``ask_user_question`` extra, so the title must reflect the producer
-    // rather than defaulting to "Claude has questions".
-    render(
-      <ApprovalCard
-        elicitationId="elic_agy_label"
-        message="Antigravity needs your input"
-        phase="agy_ask_question"
-        policyName="agy_native_ask_question"
-        contentPreview=""
-        requestedSchema={{}}
-        status="pending"
-        response={null}
-        askUserQuestion={{
-          questions: [
-            {
-              id: "0",
-              question: "What type of project?",
-              options: [{ label: "Web app" }, { label: "CLI tool" }],
-              multiSelect: false,
-            },
-          ],
-        }}
-      />,
-    );
-
-    expect(screen.getByText("Antigravity needs your input")).toBeDefined();
-    expect(screen.queryByText("Claude has questions")).toBeNull();
-  });
-
   it.each([
     {
       name: "Cursor policy",
@@ -1275,12 +1155,6 @@ describe("ApprovalCard — AskUserQuestion form (parsed from content_preview)", 
       policyName: "",
       phase: "devin_ask_question",
       title: "Devin needs your input",
-    },
-    {
-      name: "Antigravity phase ahead of Cursor policy",
-      policyName: "cursor_native_permission",
-      phase: "agy_ask_question",
-      title: "Antigravity needs your input",
     },
     {
       name: "the legacy default for unknown prefixes",

@@ -1,6 +1,6 @@
 """Claude terminal utilities and the shared native-harness MCP relay.
 
-The ``serve-mcp`` entrypoint and tool relay also serve Codex, Antigravity,
+The ``serve-mcp`` entrypoint and tool relay also serve Codex,
 OpenCode, Cursor, Hermes, Kiro, Qwen and ACP clients. The historical module
 path remains stable; shared result conversion lives in
 ``omnigent.runtime.mcp_tool_result``.
@@ -830,7 +830,7 @@ def _trusted_parent_for_bridge_dir(target: Path) -> Path:
     Return the trusted parent for an allowed bridge directory.
 
     Claude-native files live below the uid-scoped temp bridge root.
-    Codex-, Pi-, Cursor-, Qwen-, Hermes-, Antigravity-, and OpenCode-native reuse
+    Codex-, Pi-, Cursor-, Qwen-, Hermes-, and OpenCode-native reuse
     the relay/MCP implementation but keep bridge files below their own bridge roots.
     All roots use the same owner-only ancestor validation; only the trusted
     anchor differs.
@@ -884,23 +884,6 @@ def _trusted_parent_for_bridge_dir(target: Path) -> Path:
         # bridge-owned directories below it.
         return _absolute_syntactic_path(devin_root.parent.parent)
 
-    from omnigent.harnesses.antigravity_native.bridge import bridge_root as antigravity_bridge_root
-
-    # antigravity-native keeps its bridge files below ``~/.omnigent/antigravity-native``,
-    # the same ``$HOME/.omnigent/<harness>-native`` shape codex uses, so apply the
-    # identical anchor logic: in production trust ``$HOME`` and validate/chmod the
-    # two bridge-owned dirs below it (``.omnigent`` and ``antigravity-native``); in
-    # tests the monkeypatched root may differ, so trust the direct parent.
-    antigravity_root = _absolute_syntactic_path(antigravity_bridge_root())
-    if target.is_relative_to(antigravity_root):
-        trusted_parent = antigravity_root.parent
-        if (
-            antigravity_root.name == "antigravity-native"
-            and antigravity_root.parent.name == ".omnigent"
-        ):
-            trusted_parent = antigravity_root.parent.parent
-        return _absolute_syntactic_path(trusted_parent)
-
     from omnigent.harnesses.qwen_native.bridge import bridge_root as qwen_bridge_root
 
     qwen_root = _absolute_syntactic_path(qwen_bridge_root())
@@ -923,7 +906,7 @@ def _trusted_parent_for_bridge_dir(target: Path) -> Path:
 
     # opencode-native keeps its bridge files below ``<data dir>/opencode-native``.
     # With the default ``~/.omnigent`` data dir, trust ``$HOME`` and validate/chmod
-    # ``.omnigent`` and ``opencode-native`` (the codex/antigravity shape); with a
+    # ``.omnigent`` and ``opencode-native`` (the codex shape); with a
     # custom ``OMNIGENT_DATA_DIR`` or a test root, trust the direct parent.
     opencode_root = _absolute_syntactic_path(opencode_bridge_root())
     if target.is_relative_to(opencode_root):
@@ -961,7 +944,7 @@ def _trusted_parent_for_bridge_dir(target: Path) -> Path:
     raise RuntimeError(
         f"bridge dir {target!s} is not under an allowed bridge root "
         f"({claude_root!s}, {codex_root!s}, {pi_root!s}, {cursor_root!s}, "
-        f"{devin_root!s}, {antigravity_root!s}, {qwen_root!s}, {hermes_root!s}, "
+        f"{devin_root!s}, {qwen_root!s}, {hermes_root!s}, "
         f"{opencode_root!s}, {kiro_root!s}, {acp_root!s}, {router_root!s})"
     )
 

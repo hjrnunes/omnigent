@@ -254,6 +254,10 @@ class AcpAgentConfig:
     :param default_model: Model to restore when a per-turn override is cleared.
         ``None`` preserves the launch-model fallback; an empty string uses the
         model originally reported by the ACP session.
+    :param auth_method: ACP ``authenticate`` method id to send once per
+        subprocess before ``session/new`` (``HARNESS_ACP_AUTH_METHOD``), e.g.
+        ``"gemini-api-key"`` for an agent that otherwise keeps its saved login.
+        ``None`` (the default) authenticates only when ``session/new`` asks.
     """
 
     command: str
@@ -268,6 +272,7 @@ class AcpAgentConfig:
     available_models: tuple[str, ...] = ()
     env_unset: tuple[str, ...] = ()
     default_model: str | None = None
+    auth_method: str | None = None
 
 
 class _AcpModelSwitchError(RuntimeError):
@@ -955,6 +960,8 @@ class AcpExecutor(Executor):
         if self._config.send_model_in_session_new and self._config.model:
             params["model"] = self._config.model
 
+        if self._config.auth_method and not self._authenticated:
+            await self._authenticate(self._config.auth_method)
         resp = await self._rpc(_AGENT_METHOD_SESSION_NEW, params, timeout=_INIT_TIMEOUT_SECONDS)
         if "error" in resp and not self._authenticated and _is_auth_required_error(resp["error"]):
             resp = await self._authenticate_and_retry_session_new(resp, params)

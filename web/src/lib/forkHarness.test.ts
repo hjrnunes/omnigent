@@ -46,12 +46,6 @@ describe("isNativeHarness", () => {
     ["native-cursor", true],
     ["pi-native", true],
     ["native-pi", true],
-    // Antigravity-native spellings are native too — aligned with Python
-    // NATIVE_HARNESSES (the in-process `antigravity` SDK harness is NOT).
-    ["antigravity-native", true],
-    ["native-antigravity", true],
-    ["agy-native", true],
-    ["native-agy", true],
     // qwen-native rebuilds qwen's on-disk chat recording from the copied
     // Omnigent items, so it carries fork/switch history (both spellings).
     ["qwen-native", true],
@@ -62,9 +56,14 @@ describe("isNativeHarness", () => {
     ["codex", false],
     // The SDK `pi` harness is in-process, not a native CLI wrapper.
     ["pi", false],
-    // The in-process Antigravity SDK harness is likewise not native.
+    // Neither Antigravity harness is native: the SDK runs in-process and the
+    // CLI runs as an ACP subprocess.
     ["antigravity", false],
     ["agy", false],
+    ["antigravity-native", false],
+    ["native-antigravity", false],
+    ["agy-native", false],
+    ["native-agy", false],
     [null, false],
   ])("classifies %s as native=%s", (harness, expected) => {
     expect(isNativeHarness(harness as string | null)).toBe(expected);
@@ -84,6 +83,11 @@ describe("forkTargetCarriesHistory", () => {
     // antigravity is the Gemini-family SDK target.
     ["antigravity"],
     ["agy"],
+    // The Antigravity ACP CLI harness is Gemini-family too.
+    ["antigravity-native"],
+    ["native-antigravity"],
+    ["agy-native"],
+    ["native-agy"],
   ])("SDK target %s carries history", (target) => {
     expect(forkTargetCarriesHistory(target)).toBe(true);
   });
@@ -114,10 +118,6 @@ describe("forkTargetCarriesHistory", () => {
     // still be offered, or the fork picker silently drops it.
     ["pi-native"],
     ["native-pi"],
-    ["antigravity-native"],
-    ["native-antigravity"],
-    ["agy-native"],
-    ["native-agy"],
     // qwen-native rebuilds qwen's on-disk recording from the copied items.
     ["qwen-native"],
     ["native-qwen"],

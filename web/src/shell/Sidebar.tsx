@@ -329,7 +329,6 @@ import {
   type NativeCodingAgentIconKind,
   WRAPPER_LABEL_KEY,
 } from "@/lib/nativeCodingAgents";
-import AntigravityColor from "@lobehub/icons/es/Antigravity/components/Color";
 import DevinColor from "@lobehub/icons/es/Devin/components/Color";
 import KiroColor from "@lobehub/icons/es/Kiro/components/Color";
 import { usePullRequestInfo } from "@/hooks/usePullRequests";
@@ -5562,7 +5561,7 @@ function SessionTooltipDetails({ conversation }: { conversation: Conversation })
 // OpenCode, Pi and Goose have none.
 const TOOLTIP_COLOR_ICONS: Partial<
   Record<NativeCodingAgentIconKind, ComponentType<{ size?: number; className?: string }>>
-> = { antigravity: AntigravityColor, devin: DevinColor, kiro: KiroColor };
+> = { devin: DevinColor, kiro: KiroColor };
 
 // The session's harness glyph. `withFallback` draws the agent's generic icon for
 // sessions without a known harness, the way project rows fall back to a folder.

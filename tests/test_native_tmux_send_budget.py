@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.harnesses.antigravity_native import bridge as antigravity_native_bridge
 from omnigent.harnesses.claude_native import bridge as claude_native_bridge
 from omnigent.harnesses.cursor_native import bridge as cursor_native_bridge
 from omnigent.harnesses.goose_native import bridge as goose_native_bridge
@@ -23,7 +22,6 @@ from omnigent.harnesses.kiro_native import bridge as kiro_native_bridge
 from omnigent.harnesses.qwen_native import bridge as qwen_native_bridge
 
 _BRIDGES = {
-    "antigravity": antigravity_native_bridge,
     "claude": claude_native_bridge,
     "cursor": cursor_native_bridge,
     "goose": goose_native_bridge,

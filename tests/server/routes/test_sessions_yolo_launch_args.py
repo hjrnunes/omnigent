@@ -1,11 +1,11 @@
 """Unit tests for native-worker YOLO ``terminal_launch_args`` derivation.
 
 Nessie's native sub-agent workers (claude-native / codex-native /
-cursor-native / kimi-native / antigravity-native) launch in a headless
+cursor-native / kimi-native) launch in a headless
 pane where no human can answer an approval prompt. The server translates
 a worker's bypass stance into the per-session ``terminal_launch_args``
-the runner appends to the native CLI argv: claude-native and
-antigravity-native opt in via ``permission_mode``, kimi-native opts in
+the runner appends to the native CLI argv: claude-native opts in via
+``permission_mode``, kimi-native opts in
 via ``yolo: true``, while codex-native and cursor-native default to full
 bypass (issue #171 / cursor ``--yolo``) because the headless seam has no
 safe non-bypass default, with ``yolo: false`` as the opt-out.
@@ -256,61 +256,6 @@ def test_kimi_native_yolo_spelling_boundary(yolo: object, expected: list[str] | 
     """
     spec = _spec_with_config({"harness": "kimi-native", "yolo": yolo})
     assert _derive_terminal_launch_args_from_spec(spec) == expected
-
-
-@pytest.mark.parametrize(
-    ("mode", "expected"),
-    [
-        # permission_mode is matched exactly (no whitespace tolerance),
-        # mirroring the runner's should_skip_permissions comparison and
-        # claude-native's verbatim pass-through.
-        ("bypassPermissions", ["--dangerously-skip-permissions"]),
-        (" bypassPermissions ", None),
-        ("bypasspermissions", None),
-        ("BYPASSPERMISSIONS", None),
-        ("acceptEdits", None),
-        ("", None),
-    ],
-)
-def test_antigravity_native_mode_spelling_boundary(mode: str, expected: list[str] | None) -> None:
-    """
-    Pin exact-match semantics for the agy ``permission_mode`` opt-in.
-
-    ``--dangerously-skip-permissions`` is agy's only pre-emptive permission
-    control, so ``bypassPermissions`` is the only mode that maps to a flag —
-    non-bypass modes (``acceptEdits``, ...) have no agy analogue and must
-    leave args unset. A wrong-case or padded spelling must NOT enable the
-    flag either: the runner's own ``should_skip_permissions`` compares the
-    mode exactly, so a lenient server-side match would create a mode string
-    that bypasses here but prompts on other agy paths.
-    """
-    spec = _spec_with_config({"harness": "antigravity-native", "permission_mode": mode})
-    assert _derive_terminal_launch_args_from_spec(spec) == expected
-
-
-def test_antigravity_native_without_permission_mode_returns_none() -> None:
-    """antigravity-native bypass is opt-IN: absent mode leaves args unset."""
-    spec = _spec_with_config({"harness": "antigravity-native"})
-    assert _derive_terminal_launch_args_from_spec(spec) is None
-
-
-def test_antigravity_native_non_string_mode_is_fail_closed() -> None:
-    """
-    A non-string ``permission_mode`` must never enable the bypass flag.
-
-    ``executor.config`` is ``dict[str, Any]``, so the value can be an
-    arbitrary object — including one whose ``__eq__`` answers True for any
-    comparison. Only a real string match may emit the all-or-nothing flag.
-    """
-
-    class _EqAnything:
-        def __eq__(self, other: object) -> bool:
-            return True
-
-        __hash__ = object.__hash__
-
-    spec = _spec_with_config({"harness": "antigravity-native", "permission_mode": _EqAnything()})
-    assert _derive_terminal_launch_args_from_spec(spec) is None
 
 
 def test_codex_native_explicit_yolo_translates_without_headless_defaults() -> None:

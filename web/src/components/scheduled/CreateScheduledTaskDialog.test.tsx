@@ -6124,7 +6124,6 @@ describe("automation harness settings", () => {
     ["pi-native", true, true, false],
     ["devin-native", true, true, true],
     ["cursor-native", false, false, true],
-    ["antigravity-native", false, false, true],
     ["opencode-native", false, false, false],
   ])("shows independent settings for %s", (harness, model, effort, permission) => {
     mockHarness(harness);
@@ -6211,40 +6210,6 @@ describe("automation harness settings", () => {
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
     expect(updateMutateAsync.mock.calls[0][0].input.permissionMode).toBeNull();
   });
-
-  it.each([
-    [false, null],
-    [true, "skip"],
-  ])(
-    "on edit, keeps Antigravity's saved skip mode only if the server accepts it (%s)",
-    async (accepted, expected) => {
-      mockHarness("antigravity-native");
-      render(
-        <CapabilitiesProvider info={serverInfo(accepted)}>
-          <CreateScheduledTaskDialog
-            open
-            onOpenChange={vi.fn()}
-            editingTask={scheduledTask({ agentId: "selected-agent", permissionMode: "skip" })}
-          />
-        </CapabilitiesProvider>,
-      );
-      // Without the mode the picker has nothing to offer, so it is hidden.
-      if (accepted) {
-        expect(screen.getByTestId("task-permission-trigger")).toHaveTextContent("Skip permissions");
-      } else {
-        expect(screen.queryByTestId("task-permission-trigger")).toBeNull();
-      }
-      fireEvent.change(screen.getByLabelText("Instructions"), {
-        target: { value: "Review again" },
-      });
-      fireEvent.click(screen.getByTestId("create-scheduled-task-submit"));
-      await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
-      expect(updateMutateAsync.mock.calls[0][0].input).toMatchObject({
-        prompt: "Review again",
-        permissionMode: expected,
-      });
-    },
-  );
 
   it("creates Codex settings and resets an effort the next model cannot support", async () => {
     mockHarness("codex-native");

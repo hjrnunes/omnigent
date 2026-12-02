@@ -42,7 +42,6 @@ export function iconForAgent(
   if (nativeAgent?.iconKind === "kiro") return KiroIcon;
   if (nativeAgent?.iconKind === "goose") return GooseIcon;
   if (nativeAgent?.iconKind === "kimi") return KimiIcon;
-  if (nativeAgent?.iconKind === "antigravity") return AntigravityIcon;
   if (nativeAgent?.iconKind === "hermes") return HermesIcon;
   if (nativeAgent?.iconKind === "devin") return DevinIcon;
   // A null harness (spec couldn't load) flows through to the bot fallback.
@@ -61,7 +60,7 @@ export function iconForAgent(
   // qwen falls back to generic BotIcon for now; see docs/QWEN_FOLLOWUPS.md
   // Exact match — a substring check would false-match e.g. "openapi".
   if (agent.harness === "pi") return PiIcon;
-  // Both the native (`antigravity-native`) and SDK (`antigravity`) harnesses
+  // Both the CLI (`antigravity-native`) and SDK (`antigravity`) harnesses
   // share the Antigravity glyph.
   if (agent.harness?.includes("antigravity")) return AntigravityIcon;
   return BotIcon;

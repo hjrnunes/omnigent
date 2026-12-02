@@ -71,11 +71,6 @@ OPENCODE_NATIVE_TERMINAL_ROLE = "opencode-native"
 CURSOR_NATIVE_TERMINAL_ROLE = "cursor-native"
 KIRO_NATIVE_TERMINAL_ROLE = "kiro-native"
 GOOSE_NATIVE_TERMINAL_ROLE = "goose-native"
-# Role marker for the runner-owned native Antigravity (agy) TUI terminal.
-# A generic terminal launched with ``terminal=antigravity`` shares the same
-# public resource id, so the ensure path uses this private marker to tell a
-# runner-owned agy TUI apart from an arbitrary terminal before reusing it.
-ANTIGRAVITY_NATIVE_TERMINAL_ROLE = "antigravity-native"
 QWEN_NATIVE_TERMINAL_ROLE = "qwen-native"
 KIMI_NATIVE_TERMINAL_ROLE = "kimi-native"
 HERMES_NATIVE_TERMINAL_ROLE = "hermes-native"

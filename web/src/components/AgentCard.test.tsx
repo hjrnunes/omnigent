@@ -67,8 +67,8 @@ describe("AgentCard icon selection", () => {
     { name: "kiro-native-ui", harness: "kiro-native", expected: "kiro" },
     { name: "x", harness: "kiro-native", expected: "kiro" },
     { name: "x", harness: "kiro", expected: "kiro" },
-    { name: "antigravity-native-ui", harness: "antigravity-native", expected: "antigravity" },
-    // The in-process Antigravity SDK harness shares the same glyph.
+    // The Antigravity CLI and in-process SDK harnesses share the same glyph.
+    { name: "x", harness: "antigravity-native", expected: "antigravity" },
     { name: "x", harness: "antigravity", expected: "antigravity" },
     { name: "x", harness: "claude-sdk", expected: "claude" },
     { name: "pi", harness: "pi", expected: "pi" },

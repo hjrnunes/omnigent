@@ -23,7 +23,6 @@ from pydantic import TypeAdapter
 from omnigent._platform import normalize_interactive_shells
 from omnigent._wrapper_labels import (
     ACP_SUBAGENT_ID_LABEL_KEY,
-    ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER_VALUE,
     WRAPPER_LABEL_KEY,
 )
 from omnigent.db.db_models import LABEL_VALUE_MAX_LEN
@@ -34,7 +33,6 @@ from omnigent.entities.conversation import (
 from omnigent.errors import WrongReplicaError
 from omnigent.harness_capabilities import ForkHistory
 from omnigent.harness_plugins import (
-    ANTIGRAVITY_NATIVE_CODING_AGENT,
     CLAUDE_NATIVE_CODING_AGENT,
     CODEX_NATIVE_CODING_AGENT,
     CURSOR_NATIVE_CODING_AGENT,
@@ -277,32 +275,6 @@ _CLAUDE_NATIVE_READABLE_PERMISSION_MODES: frozenset[str] = _CLAUDE_NATIVE_PERMIS
 _CODEX_NATIVE_SUBAGENT_DISPLAY_FALLBACK = "Codex"
 
 
-_EXTERNAL_ANTIGRAVITY_SUBAGENT_START_TYPE: str = "external_antigravity_subagent_start"
-
-
-_ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER_LABEL_VALUE = ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER_VALUE
-
-
-_ANTIGRAVITY_NATIVE_SUBAGENT_CASCADE_ID_LABEL_KEY = (
-    "omnigent.antigravity_native.subagent_cascade_id"
-)
-
-
-_ANTIGRAVITY_NATIVE_SUBAGENT_TOOL_CALL_ID_LABEL_KEY = "omnigent.antigravity_native.tool_call_id"
-
-
-_ANTIGRAVITY_NATIVE_SUBAGENT_ROLE_LABEL_KEY = "omnigent.antigravity_native.agent_role"
-
-
-_ANTIGRAVITY_NATIVE_SUBAGENT_TYPE_LABEL_KEY = "omnigent.antigravity_native.agent_type"
-
-
-# Title head for a child whose ``subagentSpec`` named no role. agy always sends
-# one in practice; this only keeps the ``"<head>:<tail>"`` title parseable (the
-# Agents rail splits on the first colon) if it ever stops.
-_ANTIGRAVITY_NATIVE_SUBAGENT_DISPLAY_FALLBACK = "subagent"
-
-
 _LAST_CONTEXT_TOKENS_LABEL_KEY: str = "omnigent.last_context_tokens"
 
 
@@ -385,9 +357,6 @@ _CURSOR_NATIVE_HARNESS = CURSOR_NATIVE_CODING_AGENT.harness
 
 
 _KIMI_NATIVE_HARNESS = KIMI_NATIVE_CODING_AGENT.harness
-
-
-_ANTIGRAVITY_NATIVE_HARNESS = ANTIGRAVITY_NATIVE_CODING_AGENT.harness
 
 
 _KIRO_NATIVE_WRAPPER_LABEL_VALUE = KIRO_NATIVE_CODING_AGENT.wrapper_label
@@ -510,9 +479,6 @@ _CLAUDE_NATIVE_REMEMBER_INELIGIBLE_TOOLS: frozenset[str] = frozenset(
 _CODEX_NATIVE_ELICITATION_HOOK_TIMEOUT_S = 86400.0
 
 
-_ANTIGRAVITY_NATIVE_ELICITATION_HOOK_TIMEOUT_S = 86400.0
-
-
 _CURSOR_NATIVE_PERMISSION_HOOK_TIMEOUT_S = 86400.0
 
 
@@ -613,7 +579,6 @@ _RUNNER_SESSION_EVENT_TYPES: frozenset[str] = frozenset(
         _EXTERNAL_SUBAGENT_START_TYPE,
         _EXTERNAL_ACP_SUBAGENT_START_TYPE,
         _EXTERNAL_CODEX_SUBAGENT_START_TYPE,
-        _EXTERNAL_ANTIGRAVITY_SUBAGENT_START_TYPE,
         _EXTERNAL_DEVIN_SUBAGENT_START_TYPE,
         _EXTERNAL_CODEX_COLLABORATION_MODE_CHANGE_TYPE,
         _EXTERNAL_CODEX_APPROVAL_MODE_CHANGE_TYPE,
@@ -798,9 +763,8 @@ class _MirroredToolCall:
     tool_input: dict[str, Any]
 
 
-# Workspace-scoped: a native call_id can be derived from the conversation id
-# (e.g. Antigravity's ``agy_call_<conversation_id>_<step>``), which collides
-# across workspaces for an imported session.
+# Workspace-scoped: a native call_id can be derived from the conversation id,
+# which collides across workspaces for an imported session.
 _recent_mirrored_tool_calls: WorkspaceScopedCache[str, _MirroredToolCall] = WorkspaceScopedCache(
     lambda: cachetools.LRUCache(maxsize=2048)
 )
@@ -1115,14 +1079,6 @@ __all__ = [
     "COST_CONTROL_OVERRIDE_VALUES",
     "SUBAGENT_ROUTING_OVERRIDE_VALUES",
     "_ALLOWED_EVENT_TYPES",
-    "_ANTIGRAVITY_NATIVE_ELICITATION_HOOK_TIMEOUT_S",
-    "_ANTIGRAVITY_NATIVE_HARNESS",
-    "_ANTIGRAVITY_NATIVE_SUBAGENT_CASCADE_ID_LABEL_KEY",
-    "_ANTIGRAVITY_NATIVE_SUBAGENT_DISPLAY_FALLBACK",
-    "_ANTIGRAVITY_NATIVE_SUBAGENT_ROLE_LABEL_KEY",
-    "_ANTIGRAVITY_NATIVE_SUBAGENT_TOOL_CALL_ID_LABEL_KEY",
-    "_ANTIGRAVITY_NATIVE_SUBAGENT_TYPE_LABEL_KEY",
-    "_ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER_LABEL_VALUE",
     "_APPROVAL_TYPE",
     "_BROWSER_ACTION_AWAIT_S",
     "_BROWSER_ACTION_CLAIM_GRACE_S",
@@ -1175,7 +1131,6 @@ __all__ = [
     "_DEVIN_NATIVE_SUBAGENT_WRAPPER_LABEL_VALUE",
     "_DEVIN_NATIVE_WRAPPER_LABEL_VALUE",
     "_EVALUATE_HOOK_ELICITATION_ID_RE",
-    "_EXTERNAL_ANTIGRAVITY_SUBAGENT_START_TYPE",
     "_EXTERNAL_ASSISTANT_MESSAGE_TYPE",
     "_EXTERNAL_BACKGROUND_WORK_TYPE",
     "_EXTERNAL_BTW_DISMISS_TYPE",

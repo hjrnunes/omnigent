@@ -36,9 +36,9 @@ export function harnessFamily(
     case "openai-agents-sdk":
     case "agents_sdk":
       return "openai";
-    // Antigravity is Gemini-family: the native CLI (`antigravity-native`, `agy-native`)
-    // and the in-process SDK (`antigravity`, `agy`, plus reversed spellings) all
-    // consume Gemini models.
+    // Antigravity is Gemini-family: the ACP CLI harness (`antigravity-native`,
+    // `agy-native`, plus reversed spellings) and the in-process SDK (`antigravity`,
+    // `agy`) all consume Gemini models.
     case "antigravity-native":
     case "native-antigravity":
     case "agy-native":
@@ -53,15 +53,13 @@ export function harnessFamily(
 
 /**
  * Whether a harness is a native CLI harness that carries fork/switch history
- * (Claude Code / Codex / Cursor / Pi / Antigravity / Qwen Code). These are the
+ * (Claude Code / Codex / Cursor / Pi / Qwen Code). These are the
  * native harnesses whose history the runner rebuilds or replays on a fork — the
  * subset of Python `NATIVE_HARNESSES` (`omnigent/harness_aliases.py`) that the
  * server gates in `_FORK_HISTORY_NATIVE_HARNESSES` /
  * `_CURSOR_FORK_HISTORY_HARNESSES` (`server/routes/sessions.py`). A native
  * harness that always starts fresh (e.g. goose-native) is intentionally absent
- * so the picker doesn't promise history it would drop. All native-antigravity
- * spellings are included (the in-process `antigravity` SDK harness is NOT
- * native); qwen-native rebuilds qwen's on-disk chat recording from the copied
+ * so the picker doesn't promise history it would drop. qwen-native rebuilds qwen's on-disk chat recording from the copied
  * Omnigent items (see `write_qwen_session_recording`).
  */
 export function isNativeHarness(harness: string | null | undefined): boolean {
@@ -76,10 +74,6 @@ export function isNativeHarness(harness: string | null | undefined): boolean {
     harness === "native-devin" ||
     harness === "pi-native" ||
     harness === "native-pi" ||
-    harness === "antigravity-native" ||
-    harness === "native-antigravity" ||
-    harness === "agy-native" ||
-    harness === "native-agy" ||
     harness === "qwen-native" ||
     harness === "native-qwen"
   );
@@ -132,11 +126,8 @@ const PREAMBLE_FORK_HARNESSES: ReadonlySet<string> = new Set([
  * (kiro/kimi/goose).
  *
  * NOTE: the SDK branch is `harnessFamily(h) !== null`, which also matches the
- * one native harness that has a single family today — antigravity-native
- * (gemini). That preserves Antigravity's prior presence in the pickers, but a
- * native Antigravity fork is in NEITHER server carry-set, so whether it truly
- * carries is unverified. TODO(fork-switch): confirm, then move it to a carry
- * set or drop it rather than leaning on this proxy.
+ * Antigravity CLI harness (`antigravity-native`, gemini), which is an ACP
+ * subprocess harness rather than a native terminal one.
  *
  * @param targetHarness - The harness the fork would bind.
  */

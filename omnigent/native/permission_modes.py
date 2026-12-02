@@ -40,7 +40,6 @@ PERMISSION_LAUNCH_ARGS: dict[str, dict[str, list[str]]] = {
         "ask": ["--mode", "ask"],
         "yolo": ["--yolo"],
     },
-    "antigravity-native": {"default": [], "skip": ["--dangerously-skip-permissions"]},
     "devin-native": {
         "normal": [],
         "accept-edits": ["--permission-mode", "accept-edits"],
@@ -62,7 +61,6 @@ APPROVAL_SKIPPING_PERMISSION_MODES: frozenset[str] = frozenset(
         "full-access",  # codex-native
         "bypass",  # codex-native
         "yolo",  # cursor-native
-        "skip",  # antigravity-native
         "dangerous",  # devin-native
     }
 )

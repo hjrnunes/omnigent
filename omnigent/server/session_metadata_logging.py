@@ -8,13 +8,11 @@ from collections.abc import Callable
 
 from omnigent._wrapper_labels import (
     ACP_SUBAGENT_ID_LABEL_KEY,
-    ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER_VALUE,
     WRAPPER_LABEL_KEY,
 )
 from omnigent.debug_logging import debug_event, debug_sink_enabled
 from omnigent.entities import Conversation
 from omnigent.harness_aliases import canonicalize_harness
-from omnigent.harness_plugins import ANTIGRAVITY_NATIVE_CODING_AGENT
 from omnigent.native.native_coding_agents import (
     NATIVE_CODING_AGENTS,
     native_coding_agent_for_wrapper_label,
@@ -30,10 +28,6 @@ _NATIVE_SUBAGENT_HARNESSES = {
     for agent in NATIVE_CODING_AGENTS
     if agent.subagent_wrapper_label is not None
 }
-# TODO: Remove the fallback when Antigravity declares subagent_wrapper_label.
-_NATIVE_SUBAGENT_HARNESSES.setdefault(
-    ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER_VALUE, ANTIGRAVITY_NATIVE_CODING_AGENT.harness
-)
 
 
 def harness_attributes(harness: str | None, *, source: str) -> dict[str, str | None]:

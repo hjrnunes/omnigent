@@ -76,7 +76,6 @@ from omnigent.errors import (
     restart_on_stale_cursor,
 )
 from omnigent.harness_plugins import (
-    ANTIGRAVITY_NATIVE_CODING_AGENT,
     CLAUDE_NATIVE_CODING_AGENT,
     CODEX_NATIVE_CODING_AGENT,
     DEVIN_NATIVE_CODING_AGENT,
@@ -168,13 +167,6 @@ from omnigent.server.routes._session_create_validation import (
 from omnigent.server.routes._sessions.common import (  # noqa: F401
     _ACP_SUBAGENT_DESCRIPTION_LABEL_KEY,
     _ACP_SUBAGENT_ID_LABEL_KEY,
-    _ANTIGRAVITY_NATIVE_HARNESS,
-    _ANTIGRAVITY_NATIVE_SUBAGENT_CASCADE_ID_LABEL_KEY,
-    _ANTIGRAVITY_NATIVE_SUBAGENT_DISPLAY_FALLBACK,
-    _ANTIGRAVITY_NATIVE_SUBAGENT_ROLE_LABEL_KEY,
-    _ANTIGRAVITY_NATIVE_SUBAGENT_TOOL_CALL_ID_LABEL_KEY,
-    _ANTIGRAVITY_NATIVE_SUBAGENT_TYPE_LABEL_KEY,
-    _ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER_LABEL_VALUE,
     _APPROVAL_TYPE,
     _CHILD_PREVIEW_LIMIT,
     _CLAUDE_NATIVE_DESCRIPTION_LABEL_KEY,
@@ -3378,7 +3370,7 @@ def _publish_external_output_reasoning_delta(session_id: str, body: SessionEvent
     Broadcast a terminal-observed reasoning (chain-of-thought) delta.
 
     The reasoning analogue of :func:`_publish_external_output_text_delta`:
-    terminal-backed integrations (the antigravity-native reader) observe a
+    terminal-backed integrations observe a
     streaming ``thinking`` block before the completed assistant item exists. This
     publishes the standard reasoning SSE events the SPA already renders —
     ``response.reasoning.started`` once (when ``data.started`` is true, marking a
@@ -4134,117 +4126,6 @@ async def _persist_external_subagent_start(
         parent_conv.agent_id,
         conversation_store,
         harness=CLAUDE_NATIVE_CODING_AGENT.harness,
-    )
-    return child.id
-
-
-def _antigravity_subagent_title(role: str, cascade_id: str) -> str:
-    """
-    Build the child row title for an agy sub-agent.
-
-    ``"<role>:<cascade id>"``. The Agents rail splits a child title on its FIRST
-    colon into ``tool`` / ``session_name``, so this renders the role as the agent
-    name and the cascade id as the correlation handle with no rail-side special
-    case — unlike claude/codex children, which need a display helper each. Any
-    colon inside the role is folded to a dash so that split lands where intended.
-
-    The cascade id is agy's own stable per-sub-agent id, which also makes the
-    title the idempotency key: a redelivered start trips the
-    ``(parent_conversation_id, title)`` unique index instead of minting a second
-    row for the same sub-agent.
-
-    :param role: agy ``subagentSpec`` role, e.g. ``"App Router Code Reviewer"``.
-    :param cascade_id: agy child conversation id, e.g. ``"1eca7625-…"``.
-    :returns: Child conversation title.
-    """
-    head = role.replace(":", "-").strip() or _ANTIGRAVITY_NATIVE_SUBAGENT_DISPLAY_FALLBACK
-    return f"{head}:{cascade_id}"
-
-
-def _antigravity_subagent_labels_from_body(
-    cascade_id: str,
-    body: SessionEventInput,
-) -> dict[str, str]:
-    """
-    Build the label dict for an agy sub-agent child row.
-
-    :param cascade_id: agy child conversation id, e.g. ``"1eca7625-…"``.
-    :param body: Validated ``external_antigravity_subagent_start`` event body.
-    :returns: Labels to upsert on the child conversation row.
-    """
-    labels: dict[str, str] = {
-        _CLAUDE_NATIVE_WRAPPER_LABEL_KEY: _ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER_LABEL_VALUE,
-        _ANTIGRAVITY_NATIVE_SUBAGENT_CASCADE_ID_LABEL_KEY: cascade_id,
-    }
-    for data_key, label_key in (
-        ("tool_call_id", _ANTIGRAVITY_NATIVE_SUBAGENT_TOOL_CALL_ID_LABEL_KEY),
-        ("role", _ANTIGRAVITY_NATIVE_SUBAGENT_ROLE_LABEL_KEY),
-        ("agent_type", _ANTIGRAVITY_NATIVE_SUBAGENT_TYPE_LABEL_KEY),
-    ):
-        value = body.data.get(data_key)
-        if isinstance(value, str) and value:
-            labels[label_key] = value
-    return labels
-
-
-async def _create_and_publish_antigravity_child(
-    parent_id: str,
-    parent_conv: Conversation,
-    title: str,
-    agent_type: str,
-    labels: dict[str, str],
-    conversation_store: ConversationStore,
-) -> str:
-    """
-    Create an agy sub-agent child row and publish ``session.created``.
-
-    :param parent_id: Parent antigravity-native conversation id.
-    :param parent_conv: Parent row whose ``agent_id`` / ``runner_id`` the child
-        inherits.
-    :param title: Child title from :func:`_antigravity_subagent_title`.
-    :param agent_type: agy ``subagentSpec`` type, e.g. ``"research"``.
-    :param labels: Labels to stamp on the new child row.
-    :param conversation_store: Store used to create the child row.
-    :returns: New child conversation id, e.g. ``"conv_child456"``.
-    """
-    try:
-        child = await asyncio.to_thread(
-            conversation_store.create_conversation,
-            kind="sub_agent",
-            title=title,
-            parent_conversation_id=parent_id,
-            agent_id=parent_conv.agent_id,
-            runner_id=parent_conv.runner_id,
-            sub_agent_name=agent_type or _ANTIGRAVITY_NATIVE_SUBAGENT_DISPLAY_FALLBACK,
-        )
-    except NameAlreadyExistsError:
-        # The (parent, title) unique index fired: a concurrent start, or a
-        # redelivery that arrived before ``set_labels`` ran. Adopt the row and
-        # upsert labels rather than 500ing the sub-agent out of the rail.
-        existing = await asyncio.to_thread(
-            _find_subagent_child_by_title, conversation_store, parent_id, title
-        )
-        if existing is None:
-            raise
-        await asyncio.to_thread(conversation_store.set_labels, existing.id, labels)
-        # An orphaned row's creator died before publishing, so live clients have
-        # never heard about this child; a duplicate publish in the race case is a
-        # harmless extra cache invalidation.
-        await _publish_session_created(
-            parent_id,
-            existing.id,
-            parent_conv.agent_id,
-            conversation_store,
-            harness=ANTIGRAVITY_NATIVE_CODING_AGENT.harness,
-        )
-        return existing.id
-    await asyncio.to_thread(conversation_store.set_labels, child.id, labels)
-    await _publish_session_created(
-        parent_id,
-        child.id,
-        parent_conv.agent_id,
-        conversation_store,
-        harness=ANTIGRAVITY_NATIVE_CODING_AGENT.harness,
     )
     return child.id
 
@@ -11017,7 +10898,7 @@ def _derive_terminal_launch_args_from_spec(
     Derive native-terminal YOLO pass-through args from a trusted sub-spec.
 
     polly's native workers (claude-native / codex-native / cursor-native /
-    kimi-native / antigravity-native)
+    kimi-native)
     launch in a headless pane where no human can answer an ApprovalCard, so
     every Edit/Write/Bash that prompts stalls the worker. This translates a
     worker bundle's declared full-bypass intent into the per-session
@@ -11056,18 +10937,12 @@ def _derive_terminal_launch_args_from_spec(
     - kimi-native + ``executor.config.yolo: true`` -> ``["--yolo"]``
       (kimi's auto-approve-tools flag; ``--auto`` full autonomy is NOT
       mapped). Opt-IN: absent / false leaves args unset.
-    - antigravity-native + ``executor.config.permission_mode:
-      bypassPermissions`` -> ``["--dangerously-skip-permissions"]``, agy's
-      only pre-emptive permission control. Opt-IN like claude-native;
-      other / absent modes leave args unset.
 
     Value-matching policy: enabling values are matched without whitespace
     tolerance. Flag-valued keys (``yolo``) accept a real bool or the
     case-insensitive strings ``"true"`` / ``"false"``. Mode-valued keys
     (``permission_mode``) are matched exactly, mirroring claude-native's
-    verbatim pass-through and the runner's exact ``bypassPermissions``
-    comparison (``should_skip_permissions`` in
-    :mod:`omnigent.harnesses.antigravity_native.launch`). A present-but-unrecognized
+    verbatim pass-through. A present-but-unrecognized
     value logs at debug and leaves args unset, except codex-native, which
     falls back to its ``yolo`` / headless default.
 
@@ -11163,26 +11038,6 @@ def _derive_terminal_launch_args_from_spec(
             _logger.debug(
                 "kimi-native sub-spec has unrecognized yolo=%r; launching without --yolo.",
                 yolo,
-            )
-        return None
-    if harness == _ANTIGRAVITY_NATIVE_HARNESS:
-        # Opt-IN, matched exactly like the runner's should_skip_permissions;
-        # other modes have no agy analogue and leave args unset.
-        mode = spec.executor.config.get("permission_mode")
-        if isinstance(mode, str):
-            if mode == "bypassPermissions":
-                return _validate_terminal_launch_args(["--dangerously-skip-permissions"])
-            if mode:
-                _logger.debug(
-                    "antigravity-native sub-spec permission_mode=%r has no agy analogue; "
-                    "launching without --dangerously-skip-permissions.",
-                    mode,
-                )
-        elif mode is not None:
-            _logger.debug(
-                "antigravity-native sub-spec has unrecognized permission_mode=%r; "
-                "launching without --dangerously-skip-permissions.",
-                mode,
             )
         return None
     return None
@@ -12971,8 +12826,6 @@ __all__ = [
     "_allow_remember_eligible",
     "_ancestor_session_ids",
     "_announce_session_added",
-    "_antigravity_subagent_labels_from_body",
-    "_antigravity_subagent_title",
     "_apply_liveness_to_items",
     "_apply_pending_policy_ask_writes",
     "_attachment_disposition",
@@ -12997,7 +12850,6 @@ __all__ = [
     "_coerce_cumulative_field",
     "_collect_descendant_conversation_ids",
     "_consume_pre_resolved_harness_elicitation",
-    "_create_and_publish_antigravity_child",
     "_create_and_publish_codex_child",
     "_create_and_publish_devin_child",
     "_create_session_worktree",

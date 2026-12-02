@@ -58,7 +58,6 @@ from omnigent.runner.native import (
     _claude_native_bridge_id_for_session,
     _codex_ensure_response_with_policy_notice,
     _ensure_native_terminal,
-    _is_runner_owned_antigravity_terminal,
     _is_runner_owned_codex_terminal,
     _log_terminal_lookup_miss,
     _publish_tmux_target_for_bridge,
@@ -140,7 +139,6 @@ def _server_tracking_fields(body: Mapping[str, Any]) -> dict[str, Any]:
 def register_resource_routes(
     app: FastAPI,
     *,
-    _antigravity_terminal_ensure_locks: dict[str, asyncio.Lock],
     _claude_terminal_ensure_locks: dict[str, asyncio.Lock],
     _codex_terminal_ensure_locks: dict[str, asyncio.Lock],
     _cursor_terminal_ensure_locks: dict[str, asyncio.Lock],
@@ -390,16 +388,13 @@ def register_resource_routes(
             body.get("ensure_native_terminal")
             and _ensure_agent is not None
             and session_key == "main"
-            # antigravity's ensure arm declined to auto-create when the request
-            # carried a spec (the CLI-wrapper launch path owns that case).
-            and not (terminal_name == "antigravity" and body.get("spec"))
         ):
             # Each native harness contributes only the ensure hooks that differ
             # from the uniform base; a single _ensure_native_terminal call runs
             # them. pi/opencode/cursor/kimi/devin/goose/hermes/kiro/qwen/claude
             # resolve an agent spec via build_context (its os_env carries the
-            # terminal sandbox); codex/antigravity add an ownership check (and
-            # codex a one-shot policy-notice response wrap).
+            # terminal sandbox); codex adds an ownership check and a one-shot
+            # policy-notice response wrap.
             _ensure_locks = _require_full_native_lock_coverage(
                 {
                     "claude": _claude_terminal_ensure_locks,
@@ -407,7 +402,6 @@ def register_resource_routes(
                     "pi": _pi_terminal_ensure_locks,
                     "cursor": _cursor_terminal_ensure_locks,
                     "kiro": _kiro_terminal_ensure_locks,
-                    "antigravity": _antigravity_terminal_ensure_locks,
                     "opencode": _opencode_terminal_ensure_locks,
                     "goose": _goose_terminal_ensure_locks,
                     "hermes": _hermes_terminal_ensure_locks,
@@ -494,13 +488,6 @@ def register_resource_routes(
                 )
                 _ensure_conflict = (
                     "Existing codex terminal is not a runner-owned Codex TUI "
-                    "and could not be closed."
-                )
-
-            elif terminal_name == "antigravity":
-                _ensure_is_owned = _is_runner_owned_antigravity_terminal
-                _ensure_conflict = (
-                    "Existing antigravity terminal is not a runner-owned agy TUI "
                     "and could not be closed."
                 )
 

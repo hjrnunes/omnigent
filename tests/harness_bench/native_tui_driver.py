@@ -142,7 +142,6 @@ _LAZY_CHAT_HARNESSES: frozenset[str] = frozenset({"cursor-native"})
 
 _NATIVE_OMNIGENT_MCP_HARNESSES = frozenset(
     {
-        "antigravity-native",
         "claude-native",
         "codex-native",
         "cursor-native",

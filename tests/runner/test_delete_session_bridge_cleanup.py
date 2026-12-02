@@ -33,9 +33,6 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.harnesses.antigravity_native.bridge import (
-    bridge_dir_for_bridge_id as antigravity_bridge_dir,
-)
 from omnigent.harnesses.claude_native.bridge import bridge_dir_for_bridge_id, prepare_bridge_dir
 from omnigent.harnesses.claude_native.bridge import (
     bridge_dir_for_bridge_id as claude_bridge_dir,
@@ -76,9 +73,8 @@ from tests.runner.helpers import NullServerClient
 # One resolver per native family — the session_id-keyed dir each harness leaves
 # behind. _delete_native_bridge_dirs falls back to session_id for every family
 # (label-rotated ids resolve to the same dir under the NullServerClient stub),
-# so keying purely on session_id exercises the cleanup for all 11.
+# so keying purely on session_id exercises the cleanup for all 10.
 BRIDGE_DIR_RESOLVERS: dict[str, Callable[[str], Path]] = {
-    "antigravity": antigravity_bridge_dir,
     "claude": claude_bridge_dir,
     "codex": codex_bridge_dir,
     "cursor": cursor_bridge_dir,

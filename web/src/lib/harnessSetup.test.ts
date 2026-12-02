@@ -244,8 +244,8 @@ describe("harnessReadinessOnHost", () => {
       });
     }
     // CLI-backed harnesses keep the blocking setup-required mapping: their
-    // launch really is gated on host-side setup. The *native* antigravity
-    // spellings wrap the agy CLI and stay blocking too.
+    // launch really is gated on host-side setup. The Antigravity CLI
+    // spellings launch the agy CLI and stay blocking too.
     for (const harness of ["pi", "agy-native", "native-antigravity"]) {
       expect(harnessReadinessOnHost(harness, hostWith({ [harness]: "needs-auth" }))).toMatchObject({
         state: "setup-required",

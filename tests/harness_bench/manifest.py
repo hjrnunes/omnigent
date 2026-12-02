@@ -114,7 +114,7 @@ def _native_cli_binary(harness: str) -> str:
 
     Resolves through the install-spec registry (the same source the launchers
     and setup flows use), so harnesses whose binary differs from their slug
-    (``antigravity-native`` → ``agy``, ``cursor-native`` → ``cursor-agent``)
+    (``cursor-native`` → ``cursor-agent``)
     gate on the binary that actually exists on a correctly set-up machine.
     """
     spec = required_cli_for_harness(harness)
@@ -166,6 +166,8 @@ def _registry_cli_binary(canonical: str) -> str | None:
     """Return the install spec's binary, if the harness has one."""
     install_key = harness_install_keys().get(canonical)
     spec = install_specs().get(install_key) if install_key else None
+    if spec is None:
+        spec = required_cli_for_harness(canonical)
     return getattr(spec, "binary", None)
 
 

@@ -175,7 +175,6 @@ def test_reap_invokes_prune_for_every_native_agent(monkeypatch: pytest.MonkeyPat
     agents = (
         SimpleNamespace(key="claude"),
         SimpleNamespace(key="codex"),
-        SimpleNamespace(key="antigravity"),
         SimpleNamespace(key="opencode"),
     )
     monkeypatch.setattr("omnigent.harness_plugins.native_agents", lambda: agents)
@@ -197,18 +196,14 @@ def test_reap_invokes_prune_for_every_native_agent(monkeypatch: pytest.MonkeyPat
         "omnigent.harnesses.codex_native.bridge.prune_orphaned_bridge_dirs", _recorder("codex", 2)
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.bridge.prune_orphaned_bridge_dirs",
-        _recorder("antigravity", 3),
-    )
-    monkeypatch.setattr(
         "omnigent.harnesses.opencode_native.bridge.prune_orphaned_bridge_dirs",
         _recorder("opencode", 4),
     )
 
     total = native_bridge_common.reap_orphaned_native_bridge_dirs()
 
-    assert set(called) == {"claude", "codex", "antigravity", "opencode"}
-    assert total == 1 + 2 + 3 + 4
+    assert set(called) == {"claude", "codex", "opencode"}
+    assert total == 1 + 2 + 4
 
 
 def test_reap_skips_agents_without_a_prune_and_bad_modules(
@@ -347,7 +342,6 @@ def test_reap_still_errors_on_a_module_that_raises_on_import(
 _NATIVE_BRIDGE_HARNESSES = pytest.mark.parametrize(
     ("harness", "dirname"),
     [
-        ("antigravity_native", "antigravity-native"),
         ("codex_native", "codex-native"),
         ("opencode_native", "opencode-native"),
         ("pi_native", "pi-native"),

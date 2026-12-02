@@ -145,7 +145,6 @@ from omnigent.server.routes._sessions.common import (
     _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY,
     _COMPACT_TYPE,
     _EXTERNAL_ACP_SUBAGENT_START_TYPE,
-    _EXTERNAL_ANTIGRAVITY_SUBAGENT_START_TYPE,
     _EXTERNAL_ASSISTANT_MESSAGE_TYPE,
     _EXTERNAL_BACKGROUND_WORK_TYPE,
     _EXTERNAL_BTW_DISMISS_TYPE,
@@ -282,7 +281,6 @@ from omnigent.server.routes._sessions.orchestration import (
     _maybe_wake_stale_resumable_managed_sandbox,
     _native_pane_harness,
     _opens_codex_side_chat,
-    _persist_external_antigravity_subagent_start,
     _persist_external_codex_subagent_start,
     _persist_external_conversation_item,
     _persist_external_conversation_items,
@@ -1685,7 +1683,6 @@ def register_events_routes(
             _EXTERNAL_SUBAGENT_START_TYPE,
             _EXTERNAL_ACP_SUBAGENT_START_TYPE,
             _EXTERNAL_CODEX_SUBAGENT_START_TYPE,
-            _EXTERNAL_ANTIGRAVITY_SUBAGENT_START_TYPE,
             _EXTERNAL_DEVIN_SUBAGENT_START_TYPE,
             _EXTERNAL_CODEX_COLLABORATION_MODE_CHANGE_TYPE,
             _EXTERNAL_CODEX_APPROVAL_MODE_CHANGE_TYPE,
@@ -3221,16 +3218,6 @@ def register_events_routes(
             # Returned to the claude-native forwarder so it can address
             # subsequent ``external_conversation_item`` /
             # ``external_session_status`` events to the child id.
-            return {"queued": False, "child_session_id": child_id}
-        if body.type == _EXTERNAL_ANTIGRAVITY_SUBAGENT_START_TYPE:
-            child_id = await _persist_external_antigravity_subagent_start(
-                session_id,
-                conv,
-                body,
-                conversation_store,
-            )
-            # Returned to the agy reader so it can mirror the child cascade's
-            # steps into this id.
             return {"queued": False, "child_session_id": child_id}
         if body.type == _EXTERNAL_CODEX_SUBAGENT_START_TYPE:
             child_id = await _persist_external_codex_subagent_start(

@@ -311,9 +311,6 @@ import {
   CLAUDE_NATIVE_PERMISSION_MODES,
 } from "@/lib/claudePermissionMode";
 import {
-  AGY_NATIVE_DEFAULT_SKIP_MODE,
-  AGY_NATIVE_SKIP_MODES,
-  AGY_NATIVE_SKIP_VALUE,
   AUTO_PERMISSION_MODE,
   nativePermissionOptions,
   CODEX_NATIVE_APPROVAL_MODES,
@@ -454,7 +451,6 @@ function createdHarnessOptions({
   supportsPermissionMode,
   supportsApprovalMode,
   supportsCursorMode,
-  supportsAgySkipPermissions,
   supportsDevinMode,
   supportsModelPicker,
   supportsEffortPicker,
@@ -462,7 +458,6 @@ function createdHarnessOptions({
   approvalMode,
   bypassSandbox,
   cursorExecMode,
-  agySkipMode,
   devinPermissionMode,
   pickedModel,
   pickedEffort,
@@ -473,7 +468,6 @@ function createdHarnessOptions({
   supportsPermissionMode: boolean;
   supportsApprovalMode: boolean;
   supportsCursorMode: boolean;
-  supportsAgySkipPermissions: boolean;
   supportsDevinMode: boolean;
   supportsModelPicker: boolean;
   supportsEffortPicker: boolean;
@@ -481,7 +475,6 @@ function createdHarnessOptions({
   approvalMode: string;
   bypassSandbox: boolean;
   cursorExecMode: string;
-  agySkipMode: string;
   devinPermissionMode: string;
   pickedModel: string;
   pickedEffort: string;
@@ -500,8 +493,6 @@ function createdHarnessOptions({
     options.mode = bypassSandbox ? CODEX_NATIVE_BYPASS_APPROVAL_VALUE : approvalMode;
   } else if (supportsCursorMode) {
     options.mode = cursorExecMode;
-  } else if (supportsAgySkipPermissions) {
-    options.mode = agySkipMode;
   } else if (supportsDevinMode) {
     // Devin's permission mode rides `terminal_launch_args`, not the gated
     // `permission_mode` field, so it is remembered like any other mode knob.
@@ -1195,7 +1186,6 @@ function agentHasAdvancedSettings(
     !nativeAgentHasCapability(agent, "permissionMode") &&
     !nativeAgentHasCapability(agent, "approvalMode") &&
     !nativeAgentHasCapability(agent, "cursorMode") &&
-    !nativeAgentHasCapability(agent, "skipPermissions") &&
     !nativeAgentHasCapability(agent, "devinPermission")
   );
 }
@@ -2152,7 +2142,6 @@ interface LandingDraft {
   bypassSandbox: boolean;
   codexPlanMode: boolean;
   cursorExecMode: string;
-  agySkipMode: string;
   devinPermissionMode: string;
   pickedHarness: string | null;
   pickedModel: string;
@@ -2998,11 +2987,6 @@ function NewChatLandingContent({
   const [cursorExecMode, setCursorExecMode] = useState<string>(
     () => restoredDraft?.cursorExecMode ?? CURSOR_NATIVE_DEFAULT_EXEC_MODE,
   );
-  // agy's all-or-nothing `--dangerously-skip-permissions` toggle. Only
-  // meaningful for the antigravity-native wrapper; ignored otherwise.
-  const [agySkipMode, setAgySkipMode] = useState<string>(
-    () => restoredDraft?.agySkipMode ?? AGY_NATIVE_DEFAULT_SKIP_MODE,
-  );
   // Devin's `--permission-mode`. Only meaningful for the devin-native wrapper.
   const [devinPermissionMode, setDevinPermissionMode] = useState<string>(
     () => restoredDraft?.devinPermissionMode ?? DEVIN_NATIVE_DEFAULT_PERMISSION_MODE,
@@ -3135,7 +3119,6 @@ function NewChatLandingContent({
     bypassSandbox,
     codexPlanMode,
     cursorExecMode,
-    agySkipMode,
     devinPermissionMode,
     pickedHarness,
     pickedModel,
@@ -3847,7 +3830,6 @@ function NewChatLandingContent({
   const supportsApprovalMode = nativeAgentHasCapability(selectedAgent, "approvalMode");
   const supportsCursorMode = nativeAgentHasCapability(selectedAgent, "cursorMode");
   const supportsDevinPermission = nativeAgentHasCapability(selectedAgent, "devinPermission");
-  const supportsAgySkipPermissions = nativeAgentHasCapability(selectedAgent, "skipPermissions");
   const supportsModelPicker = nativeAgentHasCapability(selectedAgent, "modelPicker");
   const hideUnconfiguredHarnesses = useMemo(() => readHideUnconfiguredHarnesses(), []);
   // Smart Routing as a Model choice is offered on the two native harnesses
@@ -4015,11 +3997,6 @@ function NewChatLandingContent({
         CURSOR_NATIVE_EXEC_MODES.find((m) => m.value === cursorExecMode)?.label ?? cursorExecMode;
       return [{ label: "Mode", value: modeValue }, ...routingRow];
     }
-    if (supportsAgySkipPermissions) {
-      const skipValue =
-        AGY_NATIVE_SKIP_MODES.find((m) => m.value === agySkipMode)?.label ?? agySkipMode;
-      return [{ label: "Permission mode", value: skipValue }, ...routingRow];
-    }
     if (supportsDevinPermission) {
       const devinValue =
         DEVIN_NATIVE_PERMISSION_MODES.find((m) => m.value === devinPermissionMode)?.label ??
@@ -4039,7 +4016,6 @@ function NewChatLandingContent({
     supportsPermissionMode,
     supportsApprovalMode,
     supportsCursorMode,
-    supportsAgySkipPermissions,
     supportsDevinPermission,
     devinPermissionMode,
     supportsModelPicker,
@@ -4055,7 +4031,6 @@ function NewChatLandingContent({
     approvalMode,
     bypassSandbox,
     cursorExecMode,
-    agySkipMode,
     pickedHarness,
     selectedNativeHarness,
   ]);
@@ -4204,7 +4179,6 @@ function NewChatLandingContent({
     approvalMode,
     bypassSandbox,
     cursorExecMode,
-    agySkipMode,
     costControlMode,
   ]);
   const cachedPermission = pickerLoading ? readNewChatPermissionCache(pickerCacheKey) : null;
@@ -4621,7 +4595,6 @@ function NewChatLandingContent({
       setApprovalMode(mode);
       setBypassSandbox(false);
     } else if (supportsCursorMode) setCursorExecMode(mode);
-    else if (supportsAgySkipPermissions) setAgySkipMode(mode);
     else if (supportsDevinPermission) setDevinPermissionMode(mode);
     rememberPickerOptions(selectedNativeHarness, { mode });
   };
@@ -4823,8 +4796,6 @@ function NewChatLandingContent({
       );
     } else if (supportsCursorMode) {
       setCursorExecMode(resolve(CURSOR_NATIVE_EXEC_MODES, CURSOR_NATIVE_DEFAULT_EXEC_MODE));
-    } else if (supportsAgySkipPermissions) {
-      setAgySkipMode(resolve(AGY_NATIVE_SKIP_MODES, AGY_NATIVE_DEFAULT_SKIP_MODE));
     } else if (supportsDevinPermission) {
       setDevinPermissionMode(
         resolve(DEVIN_NATIVE_PERMISSION_MODES, DEVIN_NATIVE_DEFAULT_PERMISSION_MODE),
@@ -6253,7 +6224,6 @@ function NewChatLandingContent({
       const agentSupportsPermissionMode = nativeAgentHasCapability(agent, "permissionMode");
       const agentSupportsApprovalMode = nativeAgentHasCapability(agent, "approvalMode");
       const agentSupportsCursorMode = nativeAgentHasCapability(agent, "cursorMode");
-      const agentSupportsAgySkip = nativeAgentHasCapability(agent, "skipPermissions");
       const agentSupportsDevinPermission = nativeAgentHasCapability(agent, "devinPermission");
       const agentSupportsModelPicker = nativeAgentHasCapability(agent, "modelPicker");
       // Smart Routing — server-side. The fully-auto harness always routes
@@ -6607,13 +6577,11 @@ function NewChatLandingContent({
                 ? (CODEX_NATIVE_APPROVAL_MODES.find((m) => m.value === approvalMode)?.args ?? [])
                 : agentSupportsCursorMode && cursorExecMode !== CURSOR_NATIVE_DEFAULT_EXEC_MODE
                   ? (CURSOR_NATIVE_EXEC_MODES.find((m) => m.value === cursorExecMode)?.args ?? [])
-                  : agentSupportsAgySkip && agySkipMode !== AGY_NATIVE_DEFAULT_SKIP_MODE
-                    ? (AGY_NATIVE_SKIP_MODES.find((m) => m.value === agySkipMode)?.args ?? [])
-                    : agentSupportsDevinPermission &&
-                        devinPermissionMode !== DEVIN_NATIVE_DEFAULT_PERMISSION_MODE
-                      ? (DEVIN_NATIVE_PERMISSION_MODES.find((m) => m.value === devinPermissionMode)
-                          ?.args ?? [])
-                      : undefined,
+                  : agentSupportsDevinPermission &&
+                      devinPermissionMode !== DEVIN_NATIVE_DEFAULT_PERMISSION_MODE
+                    ? (DEVIN_NATIVE_PERMISSION_MODES.find((m) => m.value === devinPermissionMode)
+                        ?.args ?? [])
+                    : undefined,
           // Model + reasoning effort, persisted on the session row before
           // the runner launches. An unselected ("") knob is omitted so the
           // harness keeps its own configured/default value.
@@ -6731,7 +6699,6 @@ function NewChatLandingContent({
           supportsDevinMode,
           supportsApprovalMode: agentSupportsApprovalMode,
           supportsCursorMode: agentSupportsCursorMode,
-          supportsAgySkipPermissions: agentSupportsAgySkip,
           supportsModelPicker: agentSupportsModelPicker || nativeAgent?.harness === "codex-native",
           supportsEffortPicker:
             selectedNativeHarness === "pi-native" || selectedNativeHarness === "codex-native",
@@ -6739,7 +6706,6 @@ function NewChatLandingContent({
           approvalMode,
           bypassSandbox,
           cursorExecMode,
-          agySkipMode,
           devinPermissionMode,
           pickedModel,
           pickedEffort,
@@ -7979,11 +7945,9 @@ function NewChatLandingContent({
                                 : approvalMode
                               : selectedNativeHarness === "cursor-native"
                                 ? cursorExecMode
-                                : selectedNativeHarness === "antigravity-native"
-                                  ? agySkipMode
-                                  : selectedNativeHarness === "devin-native"
-                                    ? devinPermissionMode
-                                    : undefined
+                                : selectedNativeHarness === "devin-native"
+                                  ? devinPermissionMode
+                                  : undefined
                         }
                         loading={pickerLoading}
                         interactiveWhileLoading={interactiveWhileLoading}
@@ -8207,21 +8171,6 @@ function NewChatLandingContent({
           className="mt-1 flex w-full flex-col gap-1 max-md:empty:hidden"
           data-testid="new-chat-landing-notices"
         >
-          {supportsAgySkipPermissions &&
-            !autoRoutingSelected &&
-            agySkipMode === AGY_NATIVE_SKIP_VALUE && (
-              <div
-                role="alert"
-                data-testid="new-chat-landing-agy-skip-banner"
-                className="flex items-start gap-1.5 rounded-md border border-destructive bg-destructive/10 px-2 py-1.5 text-xs font-medium leading-relaxed text-destructive"
-              >
-                <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
-                <span>
-                  Danger: this session runs Antigravity with all tool permission prompts disabled.
-                  It can edit any file and run any command without asking.
-                </span>
-              </div>
-            )}
           {/* Warn (don't block) when the selected agent's harness isn't
               configured on the selected host — the host re-checks at
               launch, so submitting surfaces a specific error if it

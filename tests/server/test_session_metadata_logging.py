@@ -38,7 +38,6 @@ def _child(**kwargs: object) -> Conversation:
     [
         ("claude-code-native-ui-subagent", "claude-native"),
         ("codex-native-ui-subagent", "codex-native"),
-        ("antigravity-native-ui-subagent", "antigravity-native"),
         ("devin-native-ui-subagent", "devin-native"),
         ("opencode-native-ui-subagent", "opencode-native"),
     ],

@@ -159,7 +159,7 @@ _PROVIDER_RESOLUTION_HARNESS: dict[str, _ProviderHarness] = {
     # models: map from the resolved entry (see acp_curated_models).
     "acp": "acp",
     "qwen": "qwen",
-    # The native agy TUI bridge resolves its provider via the SDK sibling,
+    # The Antigravity CLI harness resolves its provider via the SDK sibling,
     # mirroring the claude-native -> claude-sdk rule above.
     "antigravity-native": "antigravity",
     "native-antigravity": "antigravity",

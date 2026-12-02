@@ -65,14 +65,12 @@ def is_parent_owned_subagent(conv: Conversation) -> bool:
     """Native mirrors belong to their parent's runtime, not a separate terminal."""
     from omnigent.server.routes._sessions.common import (
         _ACP_SUBAGENT_ID_LABEL_KEY,
-        _ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER_LABEL_VALUE,
         _CLAUDE_NATIVE_WRAPPER_LABEL_KEY,
     )
 
     wrapper = conv.labels.get(_CLAUDE_NATIVE_WRAPPER_LABEL_KEY)
     return conv.kind == "sub_agent" and (
         bool(conv.labels.get(_ACP_SUBAGENT_ID_LABEL_KEY))
-        or wrapper == _ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER_LABEL_VALUE
         or (
             wrapper is not None
             and any(wrapper == agent.subagent_wrapper_label for agent in native_agents())

@@ -4,7 +4,6 @@
 
 import type { ChildSessionInfo } from "@/hooks/useChildSessions";
 import {
-  ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER,
   CLAUDE_NATIVE_SUBAGENT_WRAPPER,
   CODEX_NATIVE_SUBAGENT_WRAPPER,
   claudeNativeSubagentLabel,
@@ -26,12 +25,10 @@ export function childPrimaryLabel(child: ChildSessionInfo): string {
   // rejects "ui" as a sub-agent name.
   const isUserAdded = child.title?.startsWith("ui:") ?? false;
   const childWrapper = child.labels?.[WRAPPER_LABEL_KEY];
-  // agy child titles are ``"<role>:<cascade id>"``: the generic path below
-  // would show the cascade UUID, so native sub-agents use ``tool`` instead.
+  // Native sub-agent titles end in an opaque vendor id, so use ``tool`` instead.
   const isNativeSubagent =
     childWrapper === CODEX_NATIVE_SUBAGENT_WRAPPER ||
     childWrapper === OPENCODE_NATIVE_SUBAGENT_WRAPPER ||
-    childWrapper === ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER ||
     childWrapper === CLAUDE_NATIVE_SUBAGENT_WRAPPER;
   if (isNativeSubagent && !isUserAdded) {
     return child.tool ?? child.title ?? child.id;

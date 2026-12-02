@@ -308,7 +308,7 @@ _HARNESS_INSTALL: dict[str, HarnessInstallSpec] = {
         install_hint="curl -fsSL https://cli.kiro.dev/install | bash",
         min_version=_KIRO_MIN_VERSION,
     ),
-    # The native Antigravity (agy) TUI bridge wraps the ``agy`` CLI. agy's auth
+    # The Antigravity (agy) ACP harness runs the ``agy`` CLI. agy's auth
     # service is reached by launching ``agy`` itself (no login subcommand); after
     # the browser flow completes, ``agy models`` exits 0 and provides the same
     # revocation-aware status probe Codex gets from ``codex login status``. An

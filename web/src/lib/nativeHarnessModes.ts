@@ -46,10 +46,6 @@ const PERMISSION_MODE_CONCEPTS: Record<string, Record<string, PermissionModeConc
     ask: "read-only",
     yolo: "full-access",
   },
-  "antigravity-native": {
-    default: "manual",
-    skip: "full-access",
-  },
 };
 
 const NATIVE_HARNESS_ALIASES: Record<string, string> = {
@@ -57,9 +53,6 @@ const NATIVE_HARNESS_ALIASES: Record<string, string> = {
   "native-codex": "codex-native",
   "native-pi": "pi-native",
   "native-cursor": "cursor-native",
-  "native-antigravity": "antigravity-native",
-  "agy-native": "antigravity-native",
-  "native-agy": "antigravity-native",
 };
 
 export function canonicalNativeHarness(harness: string): string {
@@ -83,28 +76,6 @@ export function permissionModeConcept(
   const canonicalHarness = canonicalNativeHarness(harness);
   return PERMISSION_MODE_CONCEPTS[canonicalHarness]?.[value] ?? "default";
 }
-
-// Antigravity (agy) permission control. agy exposes exactly ONE pre-emptive
-// knob — `--dangerously-skip-permissions`, an all-or-nothing bypass — with no
-// per-tool equivalent of acceptEdits/plan, so this is a two-value toggle rather
-// than Claude's graded selector. "default" sends no flags and leaves agy's own
-// request-review prompt in place. Keep in sync with `agy --help`.
-export const AGY_NATIVE_DEFAULT_SKIP_MODE = "default";
-export const AGY_NATIVE_SKIP_VALUE = "skip";
-export const AGY_NATIVE_SKIP_MODES: NativeHarnessMode[] = [
-  {
-    value: "default",
-    label: "Ask every time",
-    description: "Prompts before each tool runs",
-    args: [],
-  },
-  {
-    value: "skip",
-    label: "Skip permissions",
-    description: "Runs everything; no prompts or safety checks",
-    args: ["--dangerously-skip-permissions"],
-  },
-];
 
 // The Auto Harness's Permissions vocabulary: Default only. No cross-harness
 // permission mapping exists, so the row stays locked and the create call sends
@@ -292,8 +263,6 @@ export function nativePermissionOptions(harness: string | null | undefined) {
       return [...CODEX_NATIVE_APPROVAL_MODES, CODEX_NATIVE_BYPASS_APPROVAL_OPTION];
     case "cursor-native":
       return CURSOR_NATIVE_EXEC_MODES;
-    case "antigravity-native":
-      return AGY_NATIVE_SKIP_MODES;
     case "devin-native":
       return DEVIN_NATIVE_PERMISSION_MODES;
     default:
@@ -310,8 +279,6 @@ export function nativeDefaultPermissionMode(harness: string | null | undefined):
       return CODEX_NATIVE_DEFAULT_APPROVAL_MODE;
     case "cursor-native":
       return CURSOR_NATIVE_DEFAULT_EXEC_MODE;
-    case "antigravity-native":
-      return AGY_NATIVE_DEFAULT_SKIP_MODE;
     case "devin-native":
       return DEVIN_NATIVE_DEFAULT_PERMISSION_MODE;
     default:

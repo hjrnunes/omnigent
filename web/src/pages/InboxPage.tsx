@@ -793,7 +793,6 @@ export function InboxPage() {
             permissionDirectories={item.elicitation.permissionDirectories}
             rememberScope={item.elicitation.rememberScope}
             codexPersistModes={item.elicitation.codexPersistModes}
-            agyPermission={item.elicitation.agyPermission}
             onSubmit={makeSubmit(item)}
             requester={
               item.resolveSessionId !== item.row.id

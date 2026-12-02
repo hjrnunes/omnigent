@@ -915,17 +915,17 @@ def test_native_tui_registered_and_gates(monkeypatch: pytest.MonkeyPatch) -> Non
     # gateway) still skips when no creds resolve.
     assert NativeTuiDriver.unavailable(claude_native, databricks_profile=None) is not None
 
-    # An own_auth native (agy logs its own model in) is NOT skipped for missing
+    # An own_auth native (cursor logs its own model in) is NOT skipped for missing
     # gateway creds — the creds gate is bypassed; only a missing vendor CLI can.
-    agy_native = BenchProfile(
-        harness="antigravity-native",
+    cursor_profile = BenchProfile(
+        harness="cursor-native",
         model="m",
-        env_prefix="HARNESS_ANTIGRAVITY_NATIVE_",
+        env_prefix="HARNESS_CURSOR_NATIVE_",
         marker="X",
     )
-    assert native_vendor("antigravity-native").own_auth is True
-    agy_reason = NativeTuiDriver.unavailable(agy_native, databricks_profile=None)
-    assert agy_reason is None or "gateway creds" not in agy_reason
+    assert native_vendor("cursor-native").own_auth is True
+    cursor_reason = NativeTuiDriver.unavailable(cursor_profile, databricks_profile=None)
+    assert cursor_reason is None or "gateway creds" not in cursor_reason
 
 
 def test_transport_resolution_family_default_and_fast() -> None:
@@ -1103,10 +1103,10 @@ def test_native_profile_gates_on_the_binary_omnigent_launches() -> None:
 
 
 def test_antigravity_native_profile_probes_agy() -> None:
-    """The Antigravity native harness gates on `agy`, its real binary name.
+    """The Antigravity ACP harness gates on `agy`, its real binary name.
 
-    Antigravity installs no `antigravity` binary; the launcher runs `agy`
-    (see omnigent/antigravity_native_launch.py), so the bench must probe that.
+    Antigravity installs no `antigravity` binary; the spawn env launches
+    `agy acp`, so the bench must probe that.
     """
     profile = resolve_profile("antigravity-native")
     assert profile.cli_binary == "agy"

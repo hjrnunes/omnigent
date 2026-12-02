@@ -128,7 +128,6 @@ export type ConversationIconKind =
   | "cursor"
   | "kiro"
   | "goose"
-  | "antigravity"
   | "qwen"
   | "kimi"
   | "hermes"

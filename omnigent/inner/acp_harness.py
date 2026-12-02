@@ -43,6 +43,9 @@ Env vars read at startup:
   value is read from this process's own environment.
 - ``HARNESS_ACP_PROMPT_TIMEOUT_S``: optional idle (time-without-progress) deadline in
   seconds for a prompt turn (default 300); must be positive and finite or the child aborts.
+- ``HARNESS_ACP_AUTH_METHOD``: optional ACP ``authenticate`` method id sent once
+  before ``session/new`` (e.g. ``gemini-api-key`` to make agy use the forwarded
+  ``GEMINI_API_KEY`` instead of its saved login). Unset authenticates only on demand.
 - ``HARNESS_ACP_PERMISSION_MODE``: Omnigent permission stance, ``auto`` (default) or
   ``bypassPermissions`` — the latter skips the approval card for a tool call no
   policy had an opinion on, so a headless agent runs without parking on prompts.
@@ -85,6 +88,7 @@ _ENV_CWD = "HARNESS_ACP_CWD"
 _ENV_OS_ENV = "HARNESS_ACP_OS_ENV"
 _ENV_ENV_PASSTHROUGH = "HARNESS_ACP_ENV_PASSTHROUGH"
 _ENV_PERMISSION_MODE = "HARNESS_ACP_PERMISSION_MODE"
+_ENV_AUTH_METHOD = "HARNESS_ACP_AUTH_METHOD"
 _DEFAULT_PERMISSION_MODE = "auto"
 
 
@@ -184,6 +188,7 @@ def _build_acp_executor(extension: AcpExtension = NO_ACP_EXTENSION) -> Executor:
         env_unset=_csv_names(_ENV_ENV_UNSET),
         permission_mode=permission_mode,
         inject_system_prompt=inject_system_prompt,
+        auth_method=os.environ.get(_ENV_AUTH_METHOD, "").strip() or None,
     )
     return AcpExecutor(config=config, cwd=cwd, os_env=_resolve_os_env(), extension=extension)
 

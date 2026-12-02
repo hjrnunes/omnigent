@@ -10531,7 +10531,7 @@ async def _cancel_subagent_task(
       ``stop_session`` returns 503 is reported as an unconfirmed /
       best-effort cancel: the kill failed and the worker may still be
       running.
-    * best-effort natives (Codex, Pi, Antigravity, OpenCode) and
+    * best-effort natives (Codex, Pi, OpenCode) and
       in-process harnesses — POST ``interrupt``. No runner-side
       hard-stop is wired for them, so the result is reported
       best-effort rather than implying process termination.

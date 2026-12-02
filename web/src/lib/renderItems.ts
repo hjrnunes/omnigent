@@ -38,7 +38,7 @@ import {
 import type { AssistantMessagePhase } from "./conversationItems";
 import { isSystemUserContent } from "./systemMessage";
 import { repeatsTaskMarker } from "./taskActivity";
-import type { AgyPermission, CodexPersistMode, FileEditRequest, RememberScope } from "./types";
+import type { CodexPersistMode, FileEditRequest, RememberScope } from "./types";
 import type { ActiveResponse } from "@/store/types";
 
 /**
@@ -169,7 +169,6 @@ export type RenderItem =
       permissionDirectories?: string[];
       rememberScope?: RememberScope | null;
       codexPersistModes?: CodexPersistMode[];
-      agyPermission?: AgyPermission | null;
     };
 
 /** A bubble cluster. The page maps over these. */
@@ -1823,7 +1822,6 @@ function buildAssistantItems(
         permissionDirectories: b.permissionDirectories,
         rememberScope: b.rememberScope,
         codexPersistModes: b.codexPersistModes,
-        agyPermission: b.agyPermission,
       });
       i += 1;
       continue;

@@ -7143,6 +7143,32 @@ def copilot(run_args: tuple[str, ...]) -> None:
     _run_harness_shorthand("copilot", run_args)
 
 
+@cli.command(
+    context_settings={
+        "ignore_unknown_options": True,
+        "allow_extra_args": True,
+    }
+)
+@click.argument("run_args", nargs=-1, type=click.UNPROCESSED)
+def antigravity(run_args: tuple[str, ...]) -> None:
+    """Launch the Antigravity CLI (agy) with Omnigent over its ACP server.
+
+    Shorthand for ``omnigent run --harness antigravity-native``; every ``run``
+    option is forwarded. Requires a user-installed ``agy`` signed in with your
+    own account, or a Gemini API key configured with ``omnigent setup``.
+
+    \b
+    Examples:
+      omnigent agy
+      omnigent agy -p "summarize this repository"
+    """
+    _run_harness_shorthand("antigravity-native", run_args)
+
+
+# ``agy`` matches the upstream binary name.
+cli.add_command(antigravity, name="agy")
+
+
 @cli.command()
 @click.argument("target", required=False, metavar="[CONV_ID]")
 @click.option(
@@ -8432,12 +8458,6 @@ _NATIVE_TERMINAL_DISPATCH_SPECS: dict[str, _NativeTerminalDispatchSpec] = {
         function="run_goose_native",
         args_param="extra_args",
         model_strategy="explicit_passthrough",
-    ),
-    "antigravity": _NativeTerminalDispatchSpec(
-        module="omnigent.harnesses.antigravity_native.main",
-        function="run_antigravity_native",
-        args_param="extra_args",
-        model_strategy="first_class",
     ),
     "qwen": _NativeTerminalDispatchSpec(
         module="omnigent.harnesses.qwen_native.main",

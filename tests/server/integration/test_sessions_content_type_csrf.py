@@ -55,10 +55,6 @@ _JSON_ONLY_ENDPOINTS = [
         id="codex_elicitation_request_hook",
     ),
     pytest.param(
-        "/v1/sessions/5eca720dc2bc6cdc3a99028d7bd0f917/hooks/antigravity-elicitation-request",
-        id="antigravity_elicitation_request_hook",
-    ),
-    pytest.param(
         "/v1/sessions/5eca720dc2bc6cdc3a99028d7bd0f917/policies/evaluate",
         id="evaluate_policy",
     ),

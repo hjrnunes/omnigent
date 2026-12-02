@@ -78,10 +78,11 @@ def test_harness_account_key(harness: str | None, expected: str | None) -> None:
         ("native-pi", True),
         ("kiro-native", True),
         ("native-kiro", True),
-        ("antigravity-native", True),
-        ("native-antigravity", True),
-        ("agy-native", True),
-        ("native-agy", True),
+        # The Antigravity CLI runs headless over ACP, so its ids are not native.
+        ("antigravity-native", False),
+        ("native-antigravity", False),
+        ("agy-native", False),
+        ("native-agy", False),
         # SDK harnesses are NOT native — they replay the Omnigent
         # transcript and don't own an on-disk runtime transcript. A
         # regression that classified these as native would wrongly route a
@@ -131,10 +132,6 @@ def test_kiro_native_is_valid_omnigent_harness_but_plain_kiro_is_not() -> None:
         ("qwen-native", "qwen"),
         ("kimi-native", "kimi"),
         ("pi-native", "pi"),
-        ("antigravity-native", "antigravity"),
-        ("native-antigravity", "antigravity"),
-        ("agy-native", "antigravity"),
-        ("native-agy", "antigravity"),
         ("opencode-native", "opencode"),
         ("opencode", "opencode"),  # alias folds to opencode-native
         # Non-native harnesses (and the SDK shorthands) have no native pane.
@@ -142,6 +139,7 @@ def test_kiro_native_is_valid_omnigent_harness_but_plain_kiro_is_not() -> None:
         ("claude", None),
         ("codex", None),
         ("cursor", None),
+        ("antigravity-native", None),
         ("agents_sdk", None),
         ("some-unknown-harness", None),
         (None, None),

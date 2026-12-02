@@ -803,9 +803,8 @@ _RUNNER_ENV_ALLOWLIST: frozenset[str] = frozenset(
         # (agy) reads to pick ADC auth, GOOGLE_APPLICATION_CREDENTIALS is a
         # filesystem path to the ADC file (not the credential itself), and the
         # project ids are plain selectors. Without them the CLI->daemon->runner
-        # strips drop the user's gcloud login, so every antigravity-native pane
-        # dispatched through a background host blocks at agy's interactive
-        # "Select login method" menu despite a valid ADC credential.
+        # strips drop the user's gcloud login, so agy launched through a
+        # background host cannot sign in despite a valid ADC credential.
         # CLOUDSDK_CONFIG / CLOUDSDK_ACTIVE_CONFIG_NAME select a non-default
         # gcloud config dir/name. Deliberately exact names, NOT a CLOUDSDK_
         # prefix: gcloud also defines CLOUDSDK_AUTH_ACCESS_TOKEN /

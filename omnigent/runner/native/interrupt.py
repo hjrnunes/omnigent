@@ -19,9 +19,7 @@ two parametrized methods driven by :data:`_UNIFORM_INTERRUPT` /
 ``POST /api/session/{id}/interrupt``) keep dedicated methods; claude stop is likewise
 special-cased and codex/pi alias stop to their interrupt handler.
 
-Coverage note: antigravity-native has no handler here and :meth:`interrupt` /
-:meth:`stop` return ``None`` for it, so the caller falls through to the
-in-process turn cancel. opencode-native interrupts through its server's
+Coverage note: opencode-native interrupts through its server's
 ``POST /api/session/{id}/interrupt`` and aliases stop to interrupt.
 """
 
@@ -312,7 +310,7 @@ def native_cancel_capability(wrapper_label: str | None) -> str:
 
     * ``"stop"`` — Claude's dedicated stop, or a key in :data:`_UNIFORM_STOP`
     * ``"best_effort"`` — remaining native agents (Codex/Pi/OpenCode alias
-      stop to interrupt; Antigravity has no stop handler)
+      stop to interrupt)
     * ``"inprocess"`` — no native agent for this label
 
     :param wrapper_label: The work entry's ``omnigent.wrapper`` value.
@@ -373,8 +371,7 @@ class NativeInterruptRunner:
         """Dispatch an interrupt to the harness's bridge.
 
         :returns: A response when this harness has an interrupt handler, else
-            ``None`` so the caller falls through to the in-process turn cancel
-            (antigravity).
+            ``None`` so the caller falls through to the in-process turn cancel.
         """
         agent = native_coding_agent_for_harness(harness_name)
         if agent is None:
