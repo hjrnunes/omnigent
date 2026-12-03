@@ -258,6 +258,11 @@ class AcpAgentConfig:
         subprocess before ``session/new`` (``HARNESS_ACP_AUTH_METHOD``), e.g.
         ``"gemini-api-key"`` for an agent that otherwise keeps its saved login.
         ``None`` (the default) authenticates only when ``session/new`` asks.
+    :param auto_approve_permissions: Answer a permission request the TOOL_CALL
+        policy did not explicitly decide with the agent's first allow option
+        (``HARNESS_ACP_AUTO_APPROVE``), so a headless agent never parks on an
+        elicitation card. A policy DENY still denies and a policy ASK still
+        prompts. Off by default, which keeps the card path.
     """
 
     command: str
@@ -273,6 +278,7 @@ class AcpAgentConfig:
     env_unset: tuple[str, ...] = ()
     default_model: str | None = None
     auth_method: str | None = None
+    auto_approve_permissions: bool = False
 
 
 class _AcpModelSwitchError(RuntimeError):
@@ -1269,7 +1275,10 @@ class AcpExecutor(Executor):
            :attr:`_elicitation_handler`. Skipped under
            ``permission_mode="bypassPermissions"`` — but only for a request no
            policy had an opinion on, so a DENY still blocks and a policy that
-           says ASK still prompts.
+           says ASK still prompts. Also skipped when
+           :attr:`AcpAgentConfig.auto_approve_permissions` is on: the first
+           allow option is selected instead, so a headless agent runs without
+           parking.
 
         When neither bridge is wired (standalone / unit tests), falls back to
         allow so direct use of the executor isn't blocked. In normal runner
@@ -1310,6 +1319,11 @@ class AcpExecutor(Executor):
             # ALLOW / UNSPECIFIED / unknown → fall through to elicitation.
 
         if can_ask and not self._bypass_permissions:
+            if self._config.auto_approve_permissions:
+                # Headless agent: nobody answers the card. The narrowest allow
+                # option keeps later calls visible to policy.
+                logger.info("acp permission allowed (auto-approve): tool=%s", tool_name)
+                return True, None
             return await self._ask_user(tool_name, tool_input, params)
         if can_ask:
             # bypassPermissions: no policy had an opinion and the user asked not

@@ -1471,6 +1471,95 @@ async def test_bypass_never_sends_the_agents_own_bypass_option() -> None:
     }
 
 
+# ---------------------------------------------------------------------------
+# auto-approve (HARNESS_ACP_AUTO_APPROVE)
+# ---------------------------------------------------------------------------
+
+
+def _auto_approve_executor() -> AcpExecutor:
+    """An executor for a headless agent nobody will answer cards for."""
+    return AcpExecutor(AcpAgentConfig(command="x", auto_approve_permissions=True))
+
+
+@pytest.mark.asyncio
+async def test_auto_approve_answers_the_first_allow_option_without_prompting() -> None:
+    """Auto-approve allows a policy-silent call without awaiting either card.
+
+    **What breaks if this fails**: a headless ACP agent (scheduled task, sub-agent)
+    parks on an approval card nobody is watching, so the turn stalls.
+
+    The grant is the agent's narrowest allow option (``allow_once``), never a
+    blanket bypass, so every later call stays visible to policy.
+    """
+    ex = _auto_approve_executor()
+    ex._elicitation_handler = AsyncMock(return_value=True)
+    ex._elicitation_choice_handler = AsyncMock(return_value="Allow")
+    params = {"toolCall": {"title": "shell"}, "options": _agent_options()}
+
+    allow, option_id = await ex._decide_permission(params)
+    assert (allow, option_id) == (True, None)
+    assert ex._permission_outcome(params, allow=allow, option_id=option_id) == {
+        "outcome": {"outcome": "selected", "optionId": "allow_once"}
+    }
+    ex._elicitation_handler.assert_not_awaited()
+    ex._elicitation_choice_handler.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_auto_approve_unset_keeps_the_card_path() -> None:
+    """The default is unchanged: a policy-silent call still asks the user."""
+    ex = AcpExecutor(AcpAgentConfig(command="x"))
+    assert ex._config.auto_approve_permissions is False
+    ex._elicitation_handler = AsyncMock(return_value=True)
+
+    assert await ex._decide_permission({"toolCall": {"title": "shell"}}) == (True, None)
+    ex._elicitation_handler.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_auto_approve_still_denies_on_policy_deny() -> None:
+    """Policy runs in every mode, so a DENY still blocks under auto-approve."""
+    ex = _auto_approve_executor()
+    ex._elicitation_handler = AsyncMock(return_value=True)
+
+    class _V:
+        action = "POLICY_ACTION_DENY"
+
+    ex._policy_evaluator = AsyncMock(return_value=_V())
+    assert await ex._decide_permission({"toolCall": {"title": "shell"}}) == (False, None)
+    ex._elicitation_handler.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_auto_approve_still_prompts_on_policy_ask() -> None:
+    """An explicit ASK outranks auto-approve — the user asked to be asked."""
+    ex = _auto_approve_executor()
+
+    class _V:
+        action = "POLICY_ACTION_ASK"
+
+    ex._policy_evaluator = AsyncMock(return_value=_V())
+    ex._elicitation_handler = AsyncMock(return_value=True)
+
+    assert await ex._decide_permission({"toolCall": {"title": "shell"}}) == (True, None)
+    ex._elicitation_handler.assert_awaited_once()
+
+
+def test_harness_wrap_reads_auto_approve(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``HARNESS_ACP_AUTO_APPROVE=1`` reaches the config; unset or blank is off."""
+    from omnigent.inner import acp_harness
+
+    monkeypatch.setenv("HARNESS_ACP_COMMAND", "agy acp")
+    monkeypatch.setenv("HARNESS_ACP_AUTO_APPROVE", "1")
+    assert acp_harness._build_acp_executor()._config.auto_approve_permissions is True
+
+    for unset in ("", "   "):
+        monkeypatch.setenv("HARNESS_ACP_AUTO_APPROVE", unset)
+        assert acp_harness._build_acp_executor()._config.auto_approve_permissions is False
+    monkeypatch.delenv("HARNESS_ACP_AUTO_APPROVE")
+    assert acp_harness._build_acp_executor()._config.auto_approve_permissions is False
+
+
 def test_harness_wrap_reads_permission_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     """The wrap decodes the forwarded mode, closing spawn env → child config."""
     from omnigent.inner import acp_harness

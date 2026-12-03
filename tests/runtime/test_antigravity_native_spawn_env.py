@@ -63,11 +63,14 @@ def _spec(
     *,
     model: str | None = None,
     permission_mode: str | None = None,
+    acp_auto_approve: object | None = None,
     os_env: OSEnvSpec | None = None,
 ) -> AgentSpec:
     config: dict[str, object] = {"harness": "antigravity-native"}
     if permission_mode is not None:
         config["permission_mode"] = permission_mode
+    if acp_auto_approve is not None:
+        config["acp_auto_approve"] = acp_auto_approve
     return AgentSpec(
         spec_version=1,
         name="agy-spawn-env",
@@ -183,6 +186,18 @@ def test_spec_model_cwd_os_env_and_permission_mode_thread_through(tmp_path: Path
     assert env["HARNESS_ACP_PERMISSION_MODE"] == "bypassPermissions"
 
 
+def test_auto_approve_threads_through_and_rejects_non_booleans() -> None:
+    """``acp_auto_approve: true`` sets the wrap's knob; other types are rejected."""
+    env = build_spawn_env(_spec(acp_auto_approve=True))
+    assert env["HARNESS_ACP_AUTO_APPROVE"] == "1"
+
+    assert "HARNESS_ACP_AUTO_APPROVE" not in build_spawn_env(_spec(acp_auto_approve=False))
+
+    with pytest.raises(OmnigentError) as error:
+        build_spawn_env(_spec(acp_auto_approve="yes"))
+    assert error.value.code == ErrorCode.INVALID_INPUT
+
+
 def test_unset_optional_fields_leave_the_wrap_defaults() -> None:
     env = build_spawn_env(_spec())
 
@@ -191,6 +206,7 @@ def test_unset_optional_fields_leave_the_wrap_defaults() -> None:
         "HARNESS_ACP_CWD",
         "HARNESS_ACP_OS_ENV",
         "HARNESS_ACP_PERMISSION_MODE",
+        "HARNESS_ACP_AUTO_APPROVE",
     ):
         assert name not in env
 

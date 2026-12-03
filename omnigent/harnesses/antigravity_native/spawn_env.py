@@ -132,7 +132,15 @@ def build_spawn_env(
     os_env_payload = _serialize_os_env(spec.os_env)
     if os_env_payload is not None:
         env["HARNESS_ACP_OS_ENV"] = os_env_payload
-    permission_mode = (spec.executor.config or {}).get("permission_mode")
+    config = spec.executor.config or {}
+    permission_mode = config.get("permission_mode")
     if permission_mode is not None:
         env["HARNESS_ACP_PERMISSION_MODE"] = str(permission_mode)
+    auto_approve = config.get("acp_auto_approve")
+    if auto_approve is not None and not isinstance(auto_approve, bool):
+        raise OmnigentError(
+            "executor.config.acp_auto_approve must be a boolean", code=ErrorCode.INVALID_INPUT
+        )
+    if auto_approve:
+        env["HARNESS_ACP_AUTO_APPROVE"] = "1"
     return env

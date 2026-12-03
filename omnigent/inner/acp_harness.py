@@ -49,6 +49,10 @@ Env vars read at startup:
 - ``HARNESS_ACP_PERMISSION_MODE``: Omnigent permission stance, ``auto`` (default) or
   ``bypassPermissions`` — the latter skips the approval card for a tool call no
   policy had an opinion on, so a headless agent runs without parking on prompts.
+- ``HARNESS_ACP_AUTO_APPROVE``: ``"1"`` to answer a permission request the
+  policy did not explicitly ask about with the agent's first allow option
+  instead of an elicitation card. A policy DENY still denies and a policy ASK
+  still prompts. Unset keeps the card path.
 - ``HARNESS_ACP_INJECT_SYSTEM_PROMPT``: ``"0"`` to skip folding the Omnigent system
   prompt into the first ACP turn. Recommended for Pi-fork agents (e.g. ``omp``) that
   fully own their own system prompt — prepending Omnigent's text can cause the agent's
@@ -88,6 +92,7 @@ _ENV_CWD = "HARNESS_ACP_CWD"
 _ENV_OS_ENV = "HARNESS_ACP_OS_ENV"
 _ENV_ENV_PASSTHROUGH = "HARNESS_ACP_ENV_PASSTHROUGH"
 _ENV_PERMISSION_MODE = "HARNESS_ACP_PERMISSION_MODE"
+_ENV_AUTO_APPROVE = "HARNESS_ACP_AUTO_APPROVE"
 _ENV_AUTH_METHOD = "HARNESS_ACP_AUTH_METHOD"
 _DEFAULT_PERMISSION_MODE = "auto"
 
@@ -174,6 +179,7 @@ def _build_acp_executor(extension: AcpExtension = NO_ACP_EXTENSION) -> Executor:
     inject_system_prompt = _env_enabled(_ENV_INJECT_SYSTEM_PROMPT, default=True)
     cwd = os.environ.get(_ENV_CWD) or os.environ.get("OMNIGENT_RUNNER_WORKSPACE") or None
     permission_mode = os.environ.get(_ENV_PERMISSION_MODE, "").strip() or _DEFAULT_PERMISSION_MODE
+    auto_approve_permissions = _env_enabled(_ENV_AUTO_APPROVE, default=False)
 
     config = AcpAgentConfig(
         command=command,
@@ -187,6 +193,7 @@ def _build_acp_executor(extension: AcpExtension = NO_ACP_EXTENSION) -> Executor:
         available_models=_csv_names(_ENV_MODEL_LIST),
         env_unset=_csv_names(_ENV_ENV_UNSET),
         permission_mode=permission_mode,
+        auto_approve_permissions=auto_approve_permissions,
         inject_system_prompt=inject_system_prompt,
         auth_method=os.environ.get(_ENV_AUTH_METHOD, "").strip() or None,
     )
