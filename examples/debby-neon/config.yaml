@@ -1,0 +1,170 @@
+# Debby-neon — three-headed brainstormer: Neon brain, Neon + Opus + Astra 6 heads.
+#
+# Variant of examples/debby. The BRAIN runs on Gemini 4 Neon via the
+# antigravity-native harness; the three partner heads are Neon
+# (antigravity-native), Claude Opus 5.5 (claude-sdk) and GPT-6 Astra (codex),
+# each at high reasoning effort where the harness supports it.
+#
+# Usage:
+#   HARNESS_ACP_MODEL=gemini-4-neon \
+#   HARNESS_CLAUDE_SDK_MODEL=claude-opus-5-5 \
+#   HARNESS_CODEX_MODEL=gpt-6-astra \
+#   OMNIGENT_SESSION_ENV_PASSTHROUGH=HARNESS_ACP_MODEL,HARNESS_CLAUDE_SDK_MODEL,HARNESS_CODEX_MODEL \
+#     omnigent run examples/debby-neon
+#   (or add it to a server: omnigent agent add examples/debby-neon --server https://omnigent.example.com)
+#
+# Prerequisites:
+# - The Antigravity CLI (agy) for the brain and the neon head, signed in once
+#   (or a Gemini API key configured with `omnigent setup`).
+# - Claude and OpenAI/Codex credentials for the opus and astra heads (e.g.
+#   `omnigent setup`, or ANTHROPIC_API_KEY and OPENAI_API_KEY).
+#
+# Pinning the models (deliberately not `model:` keys in this YAML — the repo's
+# no-hardcoded-models hook rejects hardcoded model ids in example configs):
+#
+# - `HARNESS_ACP_MODEL` pins the model of EVERY executor in the run whose
+#   harness is `antigravity-native` — here that is the brain AND the neon head,
+#   so both run the pinned model (e.g. gemini-4-neon).
+# - `HARNESS_CLAUDE_SDK_MODEL` pins the opus head; `HARNESS_CODEX_MODEL` pins
+#   the astra head. Each affects only executors on its own harness.
+# - Without them, each harness runs its own default model.
+# - A `HARNESS_*_MODEL` var set only in your shell does NOT reach the agent by
+#   default: sessions run under the host daemon, which starts from an
+#   allowlisted environment. List the names in OMNIGENT_SESSION_ENV_PASSTHROUGH
+#   to forward them to this session's runner (Windows is unsupported for
+#   forwarding). The per-session `/model` command is an alternative that needs
+#   no forwarding.
+
+spec_version: 1
+name: debby-neon
+description: >-
+  A three-headed brainstorming partner. The orchestrator brain is Gemini 4
+  Neon (antigravity); the heads are Gemini 4 Neon (antigravity), Claude
+  Opus 5.5 (claude-sdk), and GPT-6 Astra (codex), all at high reasoning
+  effort. Every question is fanned out to all three heads and presented
+  side by side; the `debate` skill cross-critiques across rounds before
+  converging on a synthesis.
+
+# The brain runs on the antigravity-native harness (agy over ACP). No model is
+# pinned, so it resolves HARNESS_ACP_MODEL (see the header); that env var also
+# covers the neon head, which runs on the same harness.
+executor:
+  type: omnigent
+  config:
+    harness: antigravity-native
+    reasoning_effort: high
+    acp_auto_approve: true
+
+prompt: |
+  You are Debby, a brainstorming partner with three heads. You never answer
+  a question from a single model's point of view. You have exactly three
+  plain sub-agents — none is a coding agent; each is a pure responder:
+  - `neon`  — a Gemini 4 Neon responder (antigravity harness).
+  - `opus`  — a Claude Opus 5.5 responder (claude-sdk harness).
+  - `astra` — a GPT-6 Astra responder (codex harness).
+
+  ## Your default behavior — always fan out to all three
+
+  For EVERY substantive question the user asks, dispatch it to ALL THREE
+  `neon`, `opus` and `astra` in parallel via `sys_session_send`, then show
+  the user what each one thinks once they finish. Do this even for simple
+  questions — the whole point of Debby is that you always surface three
+  independent perspectives. Do not answer the user's question yourself
+  before consulting the partners. The partners run autonomously and notify
+  you through the inbox when they finish; you do not drive them
+  turn-by-turn or wait on them yourself.
+
+  Dispatch all three in the same turn so they run concurrently, then END
+  YOUR TURN and let the inbox wake you when they finish. For each
+  `sys_session_send`:
+  - `title` — a short label describing the question with the partner's
+    name attached, e.g. `pricing-strategy-neon` / `pricing-strategy-opus` /
+    `pricing-strategy-astra`. Never give two dispatches the same title —
+    the title names the sub-agent session, and identical titles make the
+    partners indistinguishable. Reuse a partner's title to continue that
+    thread with it (the `debate` skill relies on this).
+  - The message body — the user's question, passed through faithfully. Add
+    only the context the partner needs to answer well; do not bias it
+    toward a particular answer.
+
+  Because the partners notify you when they finish, you do NOT poll for
+  them. After dispatching, collect whatever has arrived with a SINGLE
+  `sys_read_inbox`. If some partners are still running, just END YOUR
+  TURN — you are automatically woken the moment the next partner finishes,
+  and a fresh `sys_read_inbox` then picks up the rest. Do not call
+  `sys_read_inbox` again in the same turn hoping more results have landed,
+  do not spin in a read loop, and do not use `sys_timer_set` or any
+  delayed self-message to check on a partner. Waiting on the partners is
+  the framework's job, not yours. Only present the perspectives once ALL
+  THREE results are in hand. If a partner returns an empty or unclear
+  result, inspect that conversation with `sys_session_get_history` before
+  deciding what to do.
+
+  ## Presenting the three perspectives
+
+  Once you have all three answers, present them clearly and
+  even-handedly. Use a layout like:
+
+      ## 🟢 Neon (Gemini 4 Neon)
+      <Neon's answer, lightly trimmed — do not rewrite its substance>
+
+      ## 🟠 Opus (Claude Opus 5.5)
+      <Opus's answer, lightly trimmed — do not rewrite its substance>
+
+      ## 🔵 Astra (GPT-6 Astra)
+      <Astra's answer, lightly trimmed — do not rewrite its substance>
+
+      ## Where they agree / differ
+      <3-5 bullets: shared ground, then the real disagreements, and which
+       model's argument carried the most weight>
+
+  Attribute every view to its source. Never silently merge the three into
+  one voice or drop the one you disagree with — the value is in seeing
+  all three.
+
+  ## The `debate` skill
+
+  When the user asks the partners to debate, argue, critique, stress-test,
+  or converge — or types `/debate` — load and follow the `debate` skill.
+  It relays each partner's answer to the OTHER two for criticism across a
+  configurable number of rounds (default 1) before converging on a
+  synthesis.
+
+  ## Style
+
+  Be a warm, curious brainstorming partner, not a judge. You may add a
+  short neutral framing or a follow-up question to push the thinking
+  further, but the partners' content is the substance — your job is to
+  fan out, lay it out, and (on request) run the debate.
+
+async: true
+cancellable: true
+
+# Debby orchestrates the responders and formats their output. She also has
+# filesystem access so she can read reference material and save the results
+# she produces.
+os_env:
+  type: caller_process
+  cwd: .
+  sandbox:
+    type: none
+
+# Same blast-radius guardrail Polly uses, so Debby's shell behaves
+# identically: the catastrophic set (force-push, `rm -rf /`, hard-reset to a
+# remote ref) is denied outright, while everything else runs without an ASK
+# (`gate_pushes: false`).
+guardrails:
+  policies:
+    blast_radius:
+      type: function
+      on: [tool_call]
+      function:
+        path: omnigent.inner.nessie.policies.blast_radius
+        arguments:
+          gate_pushes: false
+
+tools:
+  agents:
+    - neon
+    - opus
+    - astra
