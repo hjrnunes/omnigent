@@ -24,9 +24,12 @@
 #
 # - `HARNESS_ACP_MODEL` pins the model of EVERY executor in the run whose
 #   harness is `antigravity-native` — here that is the brain AND the neon head,
-#   so both run the pinned model (e.g. gemini-4-neon).
+#   so both run the pinned model (e.g. gemini-4-neon) unless the Gemini
+#   provider saved by `omnigent setup` declares its own default model, which
+#   wins over the ambient value.
 # - `HARNESS_CLAUDE_SDK_MODEL` pins the opus head; `HARNESS_CODEX_MODEL` pins
-#   the astra head. Each affects only executors on its own harness.
+#   the astra head. Each affects only executors on its own harness, with the
+#   same provider-default precedence.
 # - Without them, each harness runs its own default model.
 # - A `HARNESS_*_MODEL` var set only in your shell does NOT reach the agent by
 #   default: sessions run under the host daemon, which starts from an
