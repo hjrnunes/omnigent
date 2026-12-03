@@ -3100,6 +3100,31 @@ def test_parse_executor_config_field(tmp_path: Path) -> None:
     }
 
 
+def test_parse_executor_config_keeps_typed_boolean_flag(tmp_path: Path) -> None:
+    """Structured booleans survive ``executor.config`` parsing as booleans.
+
+    Harness spawn-env builders validate these values with
+    ``isinstance(..., bool)``, so a stringified ``"True"`` would be
+    rejected rather than enabling the flag.
+    """
+    config = {
+        "spec_version": 1,
+        "executor": {
+            "type": "omnigent",
+            "config": {
+                "harness": "antigravity-native",
+                "acp_auto_approve": True,
+                "untyped_flag": True,
+            },
+        },
+    }
+    (tmp_path / "config.yaml").write_text(yaml.dump(config))
+    spec = parse(tmp_path)
+
+    assert spec.executor.config["acp_auto_approve"] is True
+    assert spec.executor.config["untyped_flag"] == "True"
+
+
 def test_parse_executor_config_missing_defaults_to_empty(
     tmp_path: Path,
 ) -> None:
